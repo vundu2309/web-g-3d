@@ -1,6 +1,6 @@
 ---
 title: A slow, older loadout answer no longer replaces a newer one
-state: user-approved
+state: published
 opened: 2026-11-27
 owner: session "Kéo main mới và làm tiếp task cải thiện workflow"
 agents: builder, reviewer, qa-runner
@@ -107,6 +107,9 @@ passes, and reran `test:api`, unit and `tsc`; no socket test covers removing a p
 ## Approval and publication
 
 - User approval: to make this change, then to push to `main` ("Đưa lên main"), then to merge onto the new `main` ("Ghép và đưa lên", 2026-11-27).
+- Commit: `2abbbc5` on `main`. GitHub Actions runs 45970177975 (Work record) and 45970177955 (Pages) passed.
+- Render `dep-dc4kdi6tlv9c738bbh80` live (2026-11-27 09:02:46 UTC), `/health` `{"ok":true}`; Vercel
+  `dpl_Bw5XkstuAmqfKjFRryJ3We8DUWYF` ready. The refit case was not exercised on the live server.
 
 ## Follow-ups
 

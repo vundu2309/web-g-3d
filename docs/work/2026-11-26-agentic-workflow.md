@@ -34,7 +34,7 @@ the player.
 | 1    | lead (trial: `qa-runner`)          | `tests/support/fast-sea.mjs`, `tests/ocean-map-browser.mjs`, `scripts/lib/dev.mjs`, `docs/workflow.md`     | in progress: `ocean-map` and `ocean-market` done; the rest below    |
 | 2    | lead                               | a spec template next to `docs/work/_template.md`                                                           | not started                                                         |
 | 3    | lead                               | `.claude/settings.json` (hooks, permissions), a CI check for a work record                                 | on `main`, two checks open, see "Step 3"                            |
-| 4    | `sea-visual-builder`, reviewer, QA | the work records of the changes that use them                                                              | not started (one trial of reviewer and QA only)                     |
+| 4    | `sea-visual-builder`, reviewer, QA | the work records of the changes that use them                                                              | on `main`; keeping the pattern is the user's call, see "Step 4"     |
 | 5    | lead                               | a table in this record                                                                                     | not started                                                         |
 
 ## Evidence
@@ -162,7 +162,11 @@ Publication (2026-11-27): the arrow change is on `main` (`bac0d19`). The server 
 push another session had fixed its main case in `1376983` (only the latest started read applies). That rule
 drops a valid earlier answer when the later read fails; this change's second test fails on `d023650`
 (`after a failed later read`, actual `[]`) and its first passes. The user then chose to merge its rule
-into the new code ("Ghép và đưa lên").
+into the new code ("Ghép và đưa lên"): `2abbbc5` on `main`, reviewed again (approve, record notes only),
+about 106 s and 57,000 tokens. Both changes are on `main` and their records name the builder, the reviewer and
+`qa-runner`. `qa-runner` ran on the code before the rebase, not on the merged server code.
+
+Also seen: two sessions fixed the same server fault the same day without knowing of each other.
 
 Results (2026-11-27). Times are the agents' own reports; tokens rounded.
 
