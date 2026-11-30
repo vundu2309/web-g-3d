@@ -131,6 +131,11 @@ const RECOVERY = 0.12;
 export const LANDED_WITHIN = 0.6;
 /** After this long the fish shakes the hook (s), so a stalemate cannot last for ever. */
 export const MAX_FIGHT_S = 70;
+/** Seconds after a surge ends during which a timely press triggers a counter-pull burst. */
+export const COUNTER_WINDOW_S = 0.9;
+/** Fraction of remaining distance yanked on a counter-pull (at least COUNTER_MIN_YANK m). */
+export const COUNTER_YANK = 0.25;
+export const COUNTER_MIN_YANK = 3.5;
 const START_TENSION = 0.2;
 
 export type FightEvent =
@@ -138,6 +143,7 @@ export type FightEvent =
   | { type: "calm" }
   | { type: "tired" }
   | { type: "recovered" }
+  | { type: "counter" }
   | { type: "snap" }
   | { type: "escaped" }
   | { type: "shed" }
@@ -156,12 +162,16 @@ export interface FightView {
   progress: number;
   /** Seconds since the fight began. */
   elapsed: number;
+  /** 0..1 remaining fraction of the counter-pull burst window (0 when closed). */
+  counter: number;
 }
 
 export interface FightOptions {
   style: FightStyle;
   /** Where in its species' weight range this fish is, 0 (smallest) to 1 (biggest). */
   weight: number;
+  /** Species rarity (1 common = brisk fight, 2 = standard, 3 rare = longer tug-of-war). Default 2. */
+  rarity?: 1 | 2 | 3;
   /** Metres from the boat when the fish takes the hook. */
   distance: number;
   /** The line is out of reach at this distance and the fish is gone. */
@@ -174,6 +184,15 @@ export interface FightOptions {
    */
   rodTension?: number;
 }
+
+const RARITY_PACING: Record<
+  1 | 2 | 3,
+  { reel: number; endurance: number; power: number }
+> = {
+  1: { reel: 1.65, endurance: 0.55, power: 0.8 },
+  2: { reel: 1, endurance: 1, power: 1 },
+  3: { reel: 0.92, endurance: 1.15, power: 1.08 },
+};
 
 const clamp = (value: number, low: number, high: number) =>
   Math.min(high, Math.max(low, value));
@@ -189,10 +208,13 @@ export class Fight {
   /** Seconds until the next surge while strong, or left in the current surge. */
   private timer: number;
   private rest = 0;
+  private counterLeft = 0;
+  private counterQueued = false;
   private done = false;
   private readonly spec: StyleSpec;
   private readonly power: number;
   private readonly endurance: number;
+  private readonly reelScale: number;
   private readonly maxLine: number;
   private readonly rodTension: number;
   private readonly rng: () => number;
@@ -200,9 +222,11 @@ export class Fight {
   constructor(options: FightOptions) {
     this.spec = FIGHT_STYLES[options.style];
     const weight = clamp(options.weight, 0, 1);
-    // Big fish pull harder and last longer.
-    this.power = 0.75 + 0.6 * weight;
-    this.endurance = 0.8 + 0.8 * weight;
+    const pacing = RARITY_PACING[options.rarity ?? 2];
+    // Big fish pull harder and last longer; common (rarity 1) fish land briskly.
+    this.power = (0.75 + 0.6 * weight) * pacing.power;
+    this.endurance = (0.8 + 0.8 * weight) * pacing.endurance;
+    this.reelScale = pacing.reel;
     this.maxLine = options.maxLine;
     this.rodTension = options.rodTension ?? 1;
     this.rng = options.rng ?? Math.random;
@@ -221,6 +245,17 @@ export class Fight {
     this.reeling = on;
   }
 
+  /**
+   * Attempts a counter-pull burst during the brief window after a surge ends.
+   * Returns true if the counter-pull was accepted (processed on the next update).
+   */
+  counterPull(): boolean {
+    if (this.done || this.reeling || this.counterLeft <= 0) return false;
+    this.counterLeft = 0;
+    this.counterQueued = true;
+    return true;
+  }
+
   view(): FightView {
     return {
       mood: this.mood,
@@ -230,6 +265,7 @@ export class Fight {
       reeling: this.reeling,
       progress: clamp(1 - this.distance / this.start, 0, 1),
       elapsed: this.elapsed,
+      counter: clamp(this.counterLeft / COUNTER_WINDOW_S, 0, 1),
     };
   }
 
@@ -261,10 +297,26 @@ export class Fight {
     const spec = this.spec;
     const reeling = this.reeling;
 
+    // --- Queued counter-pull burst ---
+    if (this.counterQueued) {
+      this.counterQueued = false;
+      const yank = Math.max(COUNTER_MIN_YANK, this.distance * COUNTER_YANK);
+      this.distance = Math.max(0, this.distance - yank);
+      this.stamina = clamp(this.stamina - 0.18 / this.endurance, 0, 1);
+      events.push({ type: "counter" });
+      if (this.distance <= LANDED_WITHIN) {
+        this.distance = 0;
+        return this.end({ type: "landed" }, events);
+      }
+    }
+    if (this.counterLeft > 0)
+      this.counterLeft = Math.max(0, this.counterLeft - dt);
+
     // --- Mood changes ---
     if (this.mood === "strong") {
       this.timer -= dt;
       if (this.timer <= 0 && spec.surge[1] > 0) {
+        this.counterLeft = 0;
         this.setMood("surge", { type: "surge" }, events);
         this.timer =
           spec.surge[0] + this.rng() * (spec.surge[1] - spec.surge[0]);
@@ -273,6 +325,7 @@ export class Fight {
       this.timer -= dt;
       if (this.timer <= 0) {
         this.setMood("strong", { type: "calm" }, events);
+        this.counterLeft = COUNTER_WINDOW_S;
         this.timer = spec.gap[0] + this.rng() * (spec.gap[1] - spec.gap[0]);
       }
     }
@@ -291,9 +344,10 @@ export class Fight {
     }
     if (reeling) this.rest = 0;
     this.stamina = clamp(this.stamina, 0, 1);
-    if (this.mood !== "tired" && this.stamina <= TIRED_BELOW)
+    if (this.mood !== "tired" && this.stamina <= TIRED_BELOW) {
+      if (this.mood === "surge") this.counterLeft = COUNTER_WINDOW_S;
       this.setMood("tired", { type: "tired" }, events);
-    else if (this.mood === "tired" && this.stamina >= RECOVERED_ABOVE) {
+    } else if (this.mood === "tired" && this.stamina >= RECOVERED_ABOVE) {
       this.setMood("strong", { type: "recovered" }, events);
       this.timer = spec.gap[0] + this.rng() * (spec.gap[1] - spec.gap[0]);
       this.rest = 0;
@@ -319,7 +373,7 @@ export class Fight {
     this.tension = clamp(this.tension, 0, SNAP);
 
     // --- Distance ---
-    if (reeling) this.distance -= REEL_SPEED[mood] * dt;
+    if (reeling) this.distance -= REEL_SPEED[mood] * this.reelScale * dt;
     if (mood === "surge") {
       this.distance += spec.run * this.power * dt;
     } else if (!reeling) {

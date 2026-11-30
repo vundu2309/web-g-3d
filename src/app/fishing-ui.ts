@@ -97,6 +97,7 @@ export function createFishingUi(options: FishingUiOptions) {
     charging: "Thả ra!",
     out: "Thu cần",
     biting: "Giật!",
+    counter: "Giật mạnh!",
   };
   const svg = (inner: string) =>
     `<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
@@ -111,6 +112,8 @@ export function createFishingUi(options: FishingUiOptions) {
     out: svg('<path d="M20 12a8 8 0 1 1-2.8-6.1"/><path d="M20 4v5h-5"/>'),
     // A jolt: pull now.
     biting: svg('<path d="m13 2-8 12h6l-1 8 8-12h-6Z" fill="currentColor"/>'),
+    // Counter-pull burst window: tap for a 25% yank.
+    counter: svg('<path d="m13 2-8 12h6l-1 8 8-12h-6Z" fill="currentColor"/>'),
   };
   let look: keyof typeof labels | undefined;
   function setLook(next: keyof typeof labels) {
@@ -147,6 +150,34 @@ export function createFishingUi(options: FishingUiOptions) {
   rect.setAttribute("stroke-linecap", "round");
   ring.append(rect);
   ring.style.display = "none";
+  // Tension ring hugging the reel button during a fight (emerald -> amber -> coral-red).
+  const tensionRing = document.createElementNS(SVG_NS, "svg");
+  tensionRing.setAttribute("class", "fish-tension");
+  tensionRing.setAttribute("viewBox", "0 0 100 100");
+  tensionRing.setAttribute("aria-hidden", "true");
+  const tensionTrack = document.createElementNS(SVG_NS, "circle");
+  tensionTrack.setAttribute("class", "fish-tension-track");
+  tensionTrack.setAttribute("cx", "50");
+  tensionTrack.setAttribute("cy", "50");
+  tensionTrack.setAttribute("r", "44");
+  const tensionArc = document.createElementNS(SVG_NS, "circle");
+  tensionArc.setAttribute("class", "fish-tension-arc");
+  tensionArc.setAttribute("cx", "50");
+  tensionArc.setAttribute("cy", "50");
+  tensionArc.setAttribute("r", "44");
+  tensionArc.setAttribute("pathLength", "1");
+  tensionRing.append(tensionTrack, tensionArc);
+  tensionRing.style.display = "none";
+  // Icon-only fish-to-boat distance progress bar sitting just above the reel button.
+  const distBar = document.createElement("div");
+  distBar.className = "fish-dist";
+  distBar.hidden = true;
+  distBar.setAttribute("aria-hidden", "true");
+  distBar.innerHTML =
+    '<div class="fish-dist-track"><span class="fish-dist-fill"></span><span class="fish-dist-fish"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M21 12c-3-4.5-8.5-5.5-12.5-2.5L4 7v10l4.5-2.5C12.5 17.5 18 16.5 21 12Z"/></svg></span></div>' +
+    '<span class="fish-dist-boat"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16h18l-2.5 4h-13Z"/><path d="M9 16V9h6v7"/></svg></span>';
+  const distFill = distBar.querySelector<HTMLElement>(".fish-dist-fill")!;
+  const distFish = distBar.querySelector<HTMLElement>(".fish-dist-fish")!;
   // A landed fish hangs from the rod: how much it weighs, and two icon buttons.
   const hang = document.createElement("div");
   hang.className = "fish-hang";
@@ -163,7 +194,7 @@ export function createFishingUi(options: FishingUiOptions) {
   const hangFull = hang.querySelector<HTMLElement>(".fish-hang-full")!;
   const hangDrop = hang.querySelector<HTMLButtonElement>(".fish-hang-drop")!;
   const hangKeep = hang.querySelector<HTMLButtonElement>(".fish-hang-keep")!;
-  screen.append(power, badge, vignette, ring, hang);
+  screen.append(power, badge, vignette, ring, tensionRing, distBar, hang);
   /** The landed fish still on the rod. */
   let held: Catch | undefined;
   const slots = () => options.slots?.() ?? slotsOf(DEFAULT_LOADOUT.boat);
@@ -279,11 +310,22 @@ export function createFishingUi(options: FishingUiOptions) {
       case "hooked":
         // The fish is on: the hook window's ring is done, the tug of war begins.
         ring.style.display = "none";
+        button.classList.remove("is-biting");
+        button.style.removeProperty("--pulse");
+        placeFightHud();
         vibrate([40, 30, 40]);
         sound("hook");
         break;
       case "mood":
         // The surge itself is felt through haptics.tick (a steady buzz).
+        break;
+      case "counter":
+        scene?.gearRipple();
+        vibrate([45, 25, 45]);
+        sound("hook");
+        button.classList.remove("is-burst");
+        void button.offsetWidth;
+        button.classList.add("is-burst");
         break;
       case "lost":
         if (event.reason !== "cancel") {
@@ -417,14 +459,48 @@ export function createFishingUi(options: FishingUiOptions) {
     hideSignals();
   }
 
+  function placeFightHud() {
+    const btnRect = button.getBoundingClientRect();
+    const pad = 10;
+    place(
+      tensionRing,
+      new DOMRect(
+        btnRect.left - pad,
+        btnRect.top - pad,
+        btnRect.width + pad * 2,
+        btnRect.height + pad * 2,
+      ),
+    );
+    const distW = 128;
+    const distH = 26;
+    place(
+      distBar,
+      new DOMRect(
+        btnRect.right - distW,
+        btnRect.top - distH - 16,
+        distW,
+        distH,
+      ),
+    );
+  }
+
   function hideSignals() {
     fizzleUntil = 0;
     power.classList.remove("is-blocked", "is-fizzle");
     power.hidden = true;
     badge.hidden = true;
     ring.style.display = "none";
+    tensionRing.style.display = "none";
+    tensionRing.classList.remove("is-danger", "is-counter");
+    distBar.hidden = true;
     vignette.style.opacity = "0";
-    button.classList.remove("is-biting");
+    button.classList.remove(
+      "is-biting",
+      "is-fighting",
+      "is-counter",
+      "is-danger",
+      "is-burst",
+    );
     button.style.removeProperty("--pulse");
     setLook("idle");
   }
@@ -459,6 +535,7 @@ export function createFishingUi(options: FishingUiOptions) {
         : { view, preview: preview ?? undefined },
     );
     // What the button looks like by what it does now.
+    const counterOpen = (view.fight?.counter ?? 0) > 0;
     setLook(
       view.phase === "idle"
         ? "idle"
@@ -466,7 +543,9 @@ export function createFishingUi(options: FishingUiOptions) {
           ? "charging"
           : view.phase === "biting"
             ? "biting"
-            : "out",
+            : counterOpen
+              ? "counter"
+              : "out",
     );
     // State for styling and for tests: never shown as text.
     button.dataset.phase = view.phase;
@@ -480,6 +559,31 @@ export function createFishingUi(options: FishingUiOptions) {
       delete button.dataset.distance;
     }
     button.classList.toggle("is-fighting", view.phase === "fighting");
+    button.classList.toggle("is-counter", counterOpen);
+    const danger = (view.fight?.tension ?? 0) >= 0.78;
+    button.classList.toggle("is-danger", danger);
+    // Fight HUD: Tension Ring around the reel button + icon-only Fish-to-Boat Distance Bar above it.
+    if (view.phase === "fighting" && view.fight) {
+      if (tensionRing.style.display === "none") placeFightHud();
+      tensionRing.style.display = "block";
+      const t = Math.max(0.02, Math.min(1, view.fight.tension));
+      tensionArc.setAttribute("stroke-dasharray", `${t.toFixed(3)} 1.02`);
+      tensionArc.setAttribute(
+        "stroke",
+        t < 0.45 ? "#22c55e" : t < 0.75 ? "#ffd35a" : "#e9573f",
+      );
+      tensionRing.classList.toggle("is-danger", danger);
+      tensionRing.classList.toggle("is-counter", counterOpen);
+
+      distBar.hidden = false;
+      const pct = Math.max(0, Math.min(1, view.fight.progress)) * 100;
+      distFill.style.width = `${pct.toFixed(1)}%`;
+      distFish.style.left = `${pct.toFixed(1)}%`;
+    } else {
+      tensionRing.style.display = "none";
+      tensionRing.classList.remove("is-danger", "is-counter");
+      distBar.hidden = true;
+    }
     // Power bar while charging (and, red, for a moment after a throw that could not land).
     const fizzling = performance.now() < fizzleUntil;
     power.hidden = view.phase !== "charging" && !fizzling;
@@ -704,6 +808,8 @@ export function createFishingUi(options: FishingUiOptions) {
       badge.remove();
       vignette.remove();
       ring.remove();
+      tensionRing.remove();
+      distBar.remove();
       hang.remove();
     },
   };

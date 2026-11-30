@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { UPGRADES, TIER_COUNT } from "../src/ocean/upgrades.ts";
 import {
+  COUNTER_WINDOW_S,
   Fight,
   FIGHT_STYLES,
   LANDED_WITHIN,
@@ -343,4 +344,75 @@ test("the default rod is today's fight exactly: a recorded fight is unchanged wi
   };
   assert.ok(Math.abs(gain(1) / gain(0) - 0.85) < 1e-9);
   assert.ok(Math.abs(gain(3) / gain(0) - 0.55) < 1e-9);
+});
+
+test("rarity 1 common fish land faster than rarity 3 rare fish", () => {
+  const common = play(
+    new Fight({
+      style: "steady",
+      weight: 0.3,
+      rarity: 1,
+      distance: 22,
+      maxLine: 48,
+      rng: seeded(7),
+    }),
+    careful,
+  );
+  const rare = play(
+    new Fight({
+      style: "heavy",
+      weight: 0.7,
+      rarity: 3,
+      distance: 22,
+      maxLine: 48,
+      rng: seeded(7),
+    }),
+    careful,
+  );
+  assert.equal(common.end, "landed");
+  assert.equal(rare.end, "landed");
+  assert.ok(
+    common.t <= 8,
+    `common fish should land quickly, took ${common.t.toFixed(1)} s`,
+  );
+  assert.ok(
+    rare.t > common.t * 1.5,
+    `rare (${rare.t.toFixed(1)}s) should last much longer than common (${common.t.toFixed(1)}s)`,
+  );
+});
+
+test("counter-pull window opens after a surge and a timely press yanks the fish closer", () => {
+  assert.ok(COUNTER_WINDOW_S >= 0.7 && COUNTER_WINDOW_S <= 1.2);
+  const fight = until("surge", make("runner", 0.5, 4, 26));
+  // Wait for surge to end cleanly while not reeling.
+  fight.reel(false);
+  while (fight.view().mood === "surge" && !fight.finished) fight.update(1 / 30);
+  assert.ok(
+    fight.view().counter > 0.5,
+    `counter window open right after surge (${fight.view().counter})`,
+  );
+  const before = fight.view().distance;
+  assert.equal(fight.counterPull(), true, "counterPull succeeds during window");
+  const events = fight.update(1 / 30);
+  assert.ok(
+    events.some((e) => e.type === "counter"),
+    "emits counter event",
+  );
+  assert.ok(
+    before - fight.view().distance >= 3.5,
+    `yanked fish closer: ${before.toFixed(1)} -> ${fight.view().distance.toFixed(1)}`,
+  );
+  assert.equal(fight.view().counter, 0, "window closes after use");
+  assert.equal(fight.counterPull(), false, "cannot double-trigger");
+
+  // Holding the reel button already open cannot trigger a counter-pull.
+  const held = until("surge", make("runner", 0.5, 4, 26));
+  held.reel(false);
+  while (held.view().mood === "surge" && !held.finished) held.update(1 / 30);
+  held.reel(true);
+  assert.equal(
+    held.counterPull(),
+    false,
+    "counterPull rejected while already reeling",
+  );
 });

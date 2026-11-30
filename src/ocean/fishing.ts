@@ -353,6 +353,7 @@ export type FishingEvent =
   | { type: "retrieved" }
   | { type: "hooked"; fish: Catch }
   | { type: "mood"; mood: FightMood }
+  | { type: "counter" }
   | { type: "lost"; reason: "snap" | "run" | "shed" | "cancel" }
   | { type: "caught"; fish: Catch };
 
@@ -503,8 +504,9 @@ export class Angler {
       return;
     }
     if (this.phase === "idle") return;
-    // The button is held to reel once the fish is on.
+    // The button is held to reel once the fish is on (and triggers a counter-pull if the window is open).
     if (this.phase === "fighting") {
+      this.fight?.counterPull();
       this.fight?.reel(true);
       return;
     }
@@ -524,6 +526,7 @@ export class Angler {
         this.fight = new Fight({
           style: species?.fight ?? "steady",
           weight: high > low ? (fish.kg - low) / (high - low) : 0,
+          rarity: species?.rarity ?? 2,
           distance,
           maxLine: MAX_LINE,
           rng: this.rng,
@@ -579,6 +582,7 @@ export class Angler {
           });
         else if (event.type === "calm" || event.type === "recovered")
           this.emit({ type: "mood", mood: "strong" });
+        else if (event.type === "counter") this.emit({ type: "counter" });
         else if (event.type === "landed") {
           const fish = this.hooked;
           this.reset();
