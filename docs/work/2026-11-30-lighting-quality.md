@@ -1,6 +1,6 @@
 ---
 title: Lighting quality upgrade (dynamic rim light, soft toon ramp, scoped boat shadows)
-state: user-approved
+state: published
 opened: 2026-11-30
 owner: lead
 agents: research (read-only reviewer)
@@ -87,8 +87,8 @@ Read-only review by `research` subagent:
 ## Approval and publication
 
 - User approval: task approved 2026-11-30 ("oke làm 3 bước đó đi"); deployment to `main` approved 2026-11-30 ("A").
-- Commits: pending push
-- Deploys checked: pending
+- Commits: `2f39360` (pushed to `main`, GitHub Actions `Work record` & `Deploy game to GitHub Pages` checks green)
+- Deploys checked: Vercel production `success` (`7PEjPG5HHmzDWQYG4YfYbBHVZvK6`); verified `https://web-g-3d.vercel.app` serves `assets/index-CTGtUnik.js` -> `assets/ocean-Dw2ZYR8l.js` containing the new `shadows` probe (`Bóng đổ mặt trời`).
 
 ## Follow-ups
 
