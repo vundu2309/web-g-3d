@@ -1,6 +1,6 @@
 ---
 title: ocean-babylon and ocean-multiplayer pass on main again
-state: user-approved
+state: published
 opened: 2026-11-30
 owner: session "Kéo main mới và làm tiếp task cải thiện workflow"
 agents: reviewer
@@ -107,6 +107,10 @@ review were not reviewed again.
 
 - User approval: to repair the two tests ("Sửa hai test", 2026-11-30); to change the touch line in
   `src/ocean/input-layer.ts` ("Sửa dòng đó"); to push to `main` ("Đưa lên main", 2026-11-30).
+- Commit: `c1db383` on `main`. GitHub Actions runs 46341205995 (Work record) and 46341206097 (Pages) passed.
+- Render `dep-dc6dv4a9lscs738cr3rg` live (2026-11-30 02:30:42 UTC), `/health` `{"ok":true}`; Vercel
+  `dpl_3VA9B1zQvVUaZVirKBr7wJ1Gv1mQ` ready, alias `web-g-3d.vercel.app`; the live ocean chunk contains the
+  `cancelable` condition. The sea was not entered on the live site (it needs a sign-in).
 
 ## Follow-ups
 
