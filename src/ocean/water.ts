@@ -72,6 +72,8 @@ ${glslWaveHeight()}
 
 /** How many boats cast a shadow on the water at once (the nearest ones, yours first). */
 export const BOAT_MAX = 12;
+/** How many nearby night lanterns reflect on the waves at once (player boat + nearest harbor/cat boats). */
+export const LAMP_MAX = 8;
 export interface BoatSpot {
   x: number;
   z: number;
@@ -81,7 +83,36 @@ export interface BoatSpot {
   /** Which boat it is (boat-tier.ts, 0 to 3): its shadow and the water round its hull follow the hull. Tier 0 when not given. */
   tier?: number;
 }
+export interface LampSpot {
+  x: number;
+  y: number;
+  z: number;
+  /** Effective brightness (0 = off, ~1 = full night lantern). */
+  level: number;
+}
 export { HULL_WATER } from "./hull-water.ts";
+/**
+ * Packs active night lamps into the shader's vec4 array (x, y, z, level) and zeroes unused slots.
+ * Returns the number of active lamps written so daytime frames can skip the shader loop entirely.
+ */
+export function packLamps(
+  lamps: readonly LampSpot[],
+  out: number[] | Float32Array = new Array<number>(LAMP_MAX * 4).fill(0),
+): number {
+  let count = 0;
+  for (let i = 0; i < lamps.length && count < LAMP_MAX; i++) {
+    const lamp = lamps[i]!;
+    if (lamp.level <= 0.005) continue;
+    const base = count * 4;
+    out[base] = lamp.x;
+    out[base + 1] = lamp.y;
+    out[base + 2] = lamp.z;
+    out[base + 3] = lamp.level;
+    count++;
+  }
+  for (let i = count * 4; i < LAMP_MAX * 4; i++) out[i] = 0;
+  return count;
+}
 /**
  * Packs boats into the shader's vec4 array: x, z, heading, and the fourth number w: 0 for an empty
  * slot, else 1 + 2 x the tier (boat-tier.ts) + how wet the hull is (0 to 1). "Is there a boat" stays
@@ -142,6 +173,8 @@ uniform vec3 deepTeal;
 uniform vec3 sand;
 uniform float fogDensity;
 uniform vec4 boats[${BOAT_MAX}];
+uniform vec4 lamps[${LAMP_MAX}];
+uniform float lampOn;
 uniform sampler2D rippleMap;
 uniform sampler2D reflectionMap;
 uniform vec2 reflectionSize;
@@ -547,6 +580,32 @@ void main() {
     float moonSpec = distributionGGX(max(dot(n, moonHalf), 0.0), max(alpha, 0.0009)) * visibilitySmith(moonNl, nv, max(alpha, 0.03)) * moonF * moonNl;
     color += moonLight * SUN_RADIANCE * min(moonSpec, 40.0);
   }
+  // Night lanterns on the water: warm GGX glitter broken up by the real waves + soft scatter pool
+  // directly under each lamp. Skipped completely by day (lampOn == 0).
+  if (lampOn > 0.005) {
+    vec3 lampSpecCol = vec3(1.0, 0.78, 0.36);
+    vec3 lampPoolCol = vec3(1.0, 0.56, 0.18);
+    float lampAlpha = max(alpha, 0.008);
+    for (int i = 0; i < ${LAMP_MAX}; i++) {
+      vec4 lamp = lamps[i];
+      if (lamp.w <= 0.005) break;
+      vec3 toLamp = lamp.xyz - vWorld;
+      float d2 = dot(toLamp, toLamp);
+      if (d2 > 2800.0) continue;
+      float d = sqrt(d2);
+      vec3 lampDir = toLamp / max(d, 0.05);
+      float lampNl = max(dot(n, lampDir), 0.0);
+      vec3 halfSum = view + lampDir;
+      vec3 lampHalf = halfSum * inversesqrt(max(dot(halfSum, halfSum), 1e-6));
+      float lampNh = max(dot(n, lampHalf), 0.0);
+      float lampVh = clamp(dot(view, lampHalf), 0.0, 1.0);
+      float lampF = f0 + (1.0 - f0) * pow(1.0 - lampVh, 5.0);
+      float atten = 1.0 / (1.0 + 0.028 * d2);
+      float spec = distributionGGX(lampNh, lampAlpha) * visibilitySmith(lampNl, nv, max(lampAlpha, 0.03)) * lampF * lampNl;
+      float pool = (0.35 + 0.65 * lampNl) * (1.0 / (1.0 + 0.16 * d2));
+      color += (lampSpecCol * min(spec, 10.0) * 1.9 * atten + lampPoolCol * pool * 0.16) * lamp.w;
+    }
+  }
   // Foam: white caps on steep crests and the surf, broken up into lace. It is a rough white
   // surface, so it takes the light that falls on it (sun and sky), not the mirror.
   float cap = smoothstep(0.46, 0.92, (vHeight * 0.9 + length(slope) * 0.9) / ${SEA_GAIN.toFixed(3)}) * (1.0 - nearShore * 0.7);
@@ -653,6 +712,7 @@ export interface Water {
     cameraZ: number,
     time: number,
     boats?: readonly BoatSpot[],
+    lamps?: readonly LampSpot[],
   ): void;
 }
 
@@ -711,6 +771,8 @@ export function createWater(scene: Scene): Water {
         "fogDensity",
         "shoreIslands",
         "boats",
+        "lamps",
+        "lampOn",
         "viewProjection",
         "reflectionSize",
         "underOn",
@@ -734,6 +796,9 @@ export function createWater(scene: Scene): Water {
   material.setColor3("sand", SEA_FLOOR);
   material.setFloat("fogDensity", SEA.fogDensity);
   material.setArray4("boats", new Array(BOAT_MAX * 4).fill(0));
+  const lampBuffer = new Array<number>(LAMP_MAX * 4).fill(0);
+  material.setArray4("lamps", lampBuffer);
+  material.setFloat("lampOn", 0);
   const ripples = new RawTexture(
     ripplePixels(),
     RIPPLE_SIZE,
@@ -836,9 +901,16 @@ export function createWater(scene: Scene): Water {
       simCentre.set(cx, cz);
       material.setVector2("simCentre", simCentre);
     },
-    update(cameraX, cameraZ, time, boats) {
+    update(cameraX, cameraZ, time, boats, lamps) {
       swash.update(time);
       if (boats) material.setArray4("boats", packBoats(boats));
+      if (lamps) {
+        const active = packLamps(lamps, lampBuffer);
+        material.setFloat("lampOn", active > 0 ? 1 : 0);
+        if (active > 0) material.setArray4("lamps", lampBuffer);
+      } else {
+        material.setFloat("lampOn", 0);
+      }
       material.setFloat("time", time);
       screenSize.set(engine.getRenderWidth(), engine.getRenderHeight());
       material.setVector2("screenSize", screenSize);

@@ -2,6 +2,7 @@ import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight";
 import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
+import { PointLight } from "@babylonjs/core/Lights/pointLight";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
 import "@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
@@ -150,6 +151,49 @@ export function createBoatShadowRig(
         if (!old.isDisposed()) old.receiveShadows = false;
       activeMeshes = [];
       generator.dispose();
+    },
+  };
+}
+
+export interface ScopedLampRig {
+  /** Sets the meshes illuminated by this warm point light (`includedOnlyMeshes`). */
+  setTarget(meshes: AbstractMesh[]): void;
+  /** Places the light at `at` (world) with effective brightness `level` (0 disables the light). */
+  place(at: Vector3, level: number): void;
+  dispose(): void;
+}
+
+/**
+ * Warm scoped point light for a night lantern (player boat mast or nearest fish-market pier).
+ * Uses `includedOnlyMeshes` so only the targeted boat/pier shaders read it, and switches off
+ * completely during the day (`level <= 0.01`).
+ */
+export function createScopedLampRig(
+  scene: Scene,
+  name: string,
+  options: { range: number; intensity: number; meshes?: AbstractMesh[] },
+): ScopedLampRig {
+  const light = new PointLight(name, Vector3.Zero(), scene);
+  light.diffuse = new Color3(1, 0.72, 0.36);
+  light.specular = new Color3(1, 0.82, 0.5);
+  light.range = options.range;
+  light.includedOnlyMeshes = options.meshes
+    ? options.meshes.filter((m) => !m.isDisposed())
+    : [];
+  light.setEnabled(false);
+  return {
+    setTarget(meshes) {
+      light.includedOnlyMeshes = meshes.filter((m) => !m.isDisposed());
+    },
+    place(at, level) {
+      const on = level > 0.01 && light.includedOnlyMeshes.length > 0;
+      light.setEnabled(on);
+      if (!on) return;
+      light.position.copyFrom(at);
+      light.intensity = options.intensity * level;
+    },
+    dispose() {
+      light.dispose();
     },
   };
 }

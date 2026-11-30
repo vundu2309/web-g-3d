@@ -15,6 +15,25 @@ import { GANGWAY_REACH, type Market } from "./market.ts";
  * the pier faces -Z (out to sea) like a boat's bow; the mesh is turned to `market.facing`.
  */
 const DECK = 0.8;
+/** Local-space lantern bulb positions on the market's sea-side pier posts. */
+const MARKET_LANTERN_LOCAL: readonly (readonly [number, number, number])[] = [
+  [-3.7, DECK + 1.95, -2.6],
+  [3.7, DECK + 1.95, -2.6],
+];
+
+/** World-space positions of the two pier lanterns on `market` (matching `mesh.rotation.y = -market.facing`). */
+export function marketLampPositions(
+  market: Market,
+): { x: number; y: number; z: number }[] {
+  const a = -market.facing;
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  return MARKET_LANTERN_LOCAL.map(([lx, ly, lz]) => ({
+    x: market.x + lx * c + lz * s,
+    y: ly,
+    z: market.z - lx * s + lz * c,
+  }));
+}
 
 /** A little fish lying along X: a plump body and a tail (silver, blue or orange). */
 function fish(

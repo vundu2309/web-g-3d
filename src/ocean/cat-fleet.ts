@@ -42,6 +42,22 @@ export class CatFleet {
   private readonly options: FleetOptions;
   private readonly cast: LampCast;
   private readonly lamp = new Vector3();
+  private lampLevel = 0;
+
+  /** Writes the nearest active cat boat's lantern position & level into `out` (returns false if off). */
+  nearestLamp(out: {
+    x: number;
+    y: number;
+    z: number;
+    level: number;
+  }): boolean {
+    if (this.lampLevel <= 0.01) return false;
+    out.x = this.lamp.x;
+    out.y = this.lamp.y;
+    out.z = this.lamp.z;
+    out.level = this.lampLevel;
+    return true;
+  }
   private poses: CatBoatPose[] = [];
   private drawn: CatBoatPose[] = [];
   /** How whole each boat is drawn by the time fade (1 whole, 0 not at all). */
@@ -154,11 +170,13 @@ export class CatFleet {
     // out with it as it fades.
     if (nearest) {
       (nearest as CatBoat).lampPosition(this.lamp);
-      this.cast.place(
-        this.lamp,
-        beaconLevel(SEA.grade.y, SEA.weather.y, SEA.weather.z) * nearestAmount,
-      );
-    } else this.cast.place(this.lamp, 0);
+      this.lampLevel =
+        beaconLevel(SEA.grade.y, SEA.weather.y, SEA.weather.z) * nearestAmount;
+      this.cast.place(this.lamp, this.lampLevel);
+    } else {
+      this.lampLevel = 0;
+      this.cast.place(this.lamp, 0);
+    }
   }
 
   dispose() {

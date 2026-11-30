@@ -269,6 +269,12 @@ export function boatTier(tier: unknown): BoatTierSpec {
   return BOAT_TIERS[boatTierIndex(tier)]!;
 }
 
+/** Local-space position of the mast lantern glass on a boat of `tier` (bow is -Z). */
+export function boatLampOffset(tier: unknown): V3 {
+  const { mast } = boatTier(tier).shadow;
+  return { x: 0, y: mast.to - 0.14, z: -mast.shift };
+}
+
 /** The box of tier 0, which every handling number was tuned on. */
 const FIRST = BOAT_TIERS[0]!;
 /** The hull of tier 0 (7.4 x 2.8 m): every handling number was tuned on it. */

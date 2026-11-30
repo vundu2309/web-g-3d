@@ -32,6 +32,7 @@ import { boatLevelOf } from "./boat-lod.ts";
 import {
   PATROL_BOX,
   PATROL_MODEL,
+  boatLampOffset,
   boatTier,
   boatTierIndex,
   boxRatio,
@@ -64,7 +65,7 @@ import {
   updateLensGlow,
   type PatrolLights,
 } from "./patrol-lights.ts";
-import { createMarket } from "./market-visual.ts";
+import { createMarket, marketLampPositions } from "./market-visual.ts";
 import { createShipyards, type ShipyardVisuals } from "./shipyard-visual.ts";
 import { SHIPYARDS } from "./shipyard.ts";
 import { loadCats } from "./cats.ts";
@@ -82,8 +83,18 @@ import { RodVisual } from "./rod-visual.ts";
 import { FOG_DENSITY, HORIZON } from "./sea-style.ts";
 import { stepAtmosphere } from "./sea-atmosphere.ts";
 import { createRain, type Rain } from "./rain.ts";
-import { createBeacon, type Beacon } from "./beacon.ts";
-import { createSeaLights, type BoatShadowRig } from "./art/lighting.ts";
+import {
+  createBeacon,
+  createLampHalo,
+  type Beacon,
+  type LampHalo,
+} from "./beacon.ts";
+import {
+  createScopedLampRig,
+  createSeaLights,
+  type BoatShadowRig,
+  type ScopedLampRig,
+} from "./art/lighting.ts";
 import {
   clearOf,
   edgeIndicator,
@@ -100,7 +111,13 @@ import { createSeaReflection } from "./reflection.ts";
 import { createClearWater, type ClearWater } from "./clear-water-pass.ts";
 import { ClearWaterGovernor } from "./clear-water.ts";
 import { createSky, type Sky } from "./sky.ts";
-import { createWater, type BoatSpot, type Water } from "./water.ts";
+import {
+  createWater,
+  LAMP_MAX,
+  type BoatSpot,
+  type LampSpot,
+  type Water,
+} from "./water.ts";
 import { waveHeight } from "./waves.ts";
 
 // A tab that comes back after being hidden must not replay seconds of physics.
@@ -226,6 +243,26 @@ export class OceanScene {
   private lead = 0;
   private lastHeading: number | undefined;
   private readonly markets: Mesh[];
+  /** Warm night halos on each market's two sea-side pier lanterns, grouped by market for smooth harbor light centering. */
+  private readonly marketLamps: {
+    cx: number;
+    cy: number;
+    cz: number;
+    posts: { x: number; y: number; z: number; halo: LampHalo }[];
+  }[];
+  /** Warm point light illuminating the nearest fish-market pier at night. */
+  private readonly harborLamp: ScopedLampRig;
+  /** Warm point light illuminating the player's own boat deck, cabin and rod at night. */
+  private readonly boatLamp: ScopedLampRig;
+  /** Camera-facing warm halo on the player's mast lantern at night. */
+  private boatHalo: LampHalo | undefined;
+  private readonly selfLampPos = new Vector3();
+  private readonly harborLampPos = new Vector3();
+  private readonly catLampScratch: LampSpot = { x: 0, y: 0, z: 0, level: 0 };
+  private readonly waterLamps: LampSpot[] = Array.from(
+    { length: LAMP_MAX },
+    () => ({ x: 0, y: 0, z: 0, level: 0 }),
+  );
   /** 0..1: how far the camera has moved in for fishing. */
   private focus = 0;
   private readonly governor: ScaleGovernor;
@@ -370,8 +407,40 @@ export class OceanScene {
         limit: touch ? 3 : 4,
       });
     this.islandProps = this.placeIslandModels(visuals);
-    // A fish market on the water off each island.
+    // A fish market on the water off each island, with two night lanterns on its sea-side posts.
     this.markets = MARKETS.map((market) => createMarket(this.scene, market));
+    this.marketLamps = MARKETS.map((market, m) => {
+      const positions = marketLampPositions(market);
+      const posts = positions.map((pos, i) => ({
+        x: pos.x,
+        y: pos.y,
+        z: pos.z,
+        halo: createLampHalo(
+          this.scene,
+          null,
+          {
+            at: pos,
+            haloSize: 2.2,
+            gain: 0.85,
+            phase: m * 1.9 + i * 3.1,
+          },
+          `market-${market.id}-lamp-${i}`,
+        ),
+      }));
+      const cx = posts.reduce((s, p) => s + p.x, 0) / posts.length;
+      const cy = posts.reduce((s, p) => s + p.y, 0) / posts.length + 0.5;
+      const cz = posts.reduce((s, p) => s + p.z, 0) / posts.length;
+      return { cx, cy, cz, posts };
+    });
+    this.harborLamp = createScopedLampRig(this.scene, "harbor-lamp-cast", {
+      range: 28,
+      intensity: 6.5,
+      meshes: this.markets,
+    });
+    this.boatLamp = createScopedLampRig(this.scene, "boat-lamp-cast", {
+      range: 16,
+      intensity: 4.5,
+    });
     this.yards = createShipyards(this.scene);
     this.vendors = this.placeVendorCats();
     this.seaProps = new SeaProps(this.scene);
@@ -485,10 +554,40 @@ export class OceanScene {
     craft.rod.setVisible(!craft.npc && level < 2);
   }
 
-  /** Registers the player's current boat hull, cabin and rod meshes with the scoped shadow rig. */
+  /** Writes one active lamp into the pre-allocated `waterLamps` buffer and returns the updated count. */
+  private addWaterLamp(
+    count: number,
+    x: number,
+    y: number,
+    z: number,
+    level: number,
+  ): number {
+    if (level <= 0.01 || count >= LAMP_MAX) return count;
+    const slot = this.waterLamps[count]!;
+    slot.x = x;
+    slot.y = y;
+    slot.z = z;
+    slot.level = level;
+    return count + 1;
+  }
+
+  /** Registers the player's current boat hull, cabin and rod meshes with the scoped shadow and night-lamp rigs. */
   private syncSelfShadows() {
-    if (!this.self || !this.shadows) return;
-    this.shadows.setTarget(this.self.craft.mesh.getChildMeshes(false));
+    if (!this.self) return;
+    const meshes = this.self.craft.mesh.getChildMeshes(false);
+    this.shadows?.setTarget(meshes);
+    this.boatLamp.setTarget(meshes);
+    const offset = boatLampOffset(this.self.craft.tier);
+    if (!this.boatHalo) {
+      this.boatHalo = createLampHalo(
+        this.scene,
+        this.self.craft.mesh,
+        { at: offset, haloSize: 2.1, gain: 0.9, phase: 0.7 },
+        "self-boat-lamp",
+      );
+    } else {
+      this.boatHalo.setOffset(offset);
+    }
   }
 
   /** A boat of another tier: its model, and its rod at its own holder. */
@@ -1199,11 +1298,71 @@ export class OceanScene {
     this.sim.step(step, hulls);
     this.sim.pack(this.simPixels);
     this.water.setStirred(this.simPixels, this.sim.centreX, this.sim.centreZ);
+    // Night lamps: player mast lantern, nearby fish-market piers, and nearest cat boat.
+    // All switch off by day (`level === 0`) so daytime frames skip the water reflection loop.
+    let lampCount = 0;
+    if (this.self && this.boatHalo) {
+      const level = this.boatHalo.update(this.clock, 1, this.selfLampPos);
+      this.boatLamp.place(this.selfLampPos, level);
+      lampCount = this.addWaterLamp(
+        lampCount,
+        this.selfLampPos.x,
+        this.selfLampPos.y,
+        this.selfLampPos.z,
+        level * 1.15,
+      );
+    } else {
+      this.boatLamp.place(this.selfLampPos, 0);
+    }
+    const camX = this.camera.position.x;
+    const camZ = this.camera.position.z;
+    let nearestDist2 = 55 * 55;
+    let nearestLevel = 0;
+    for (const market of this.marketLamps) {
+      const dx = market.cx - camX;
+      const dz = market.cz - camZ;
+      const d2 = dx * dx + dz * dz;
+      const fade =
+        d2 < 140 * 140
+          ? Math.max(0, Math.min(1, (140 - Math.sqrt(d2)) / 35))
+          : 0;
+      let marketLevel = 0;
+      for (const post of market.posts) {
+        const level =
+          fade > 0 ? post.halo.update(this.clock, fade) : (post.halo.hide(), 0);
+        if (level > marketLevel) marketLevel = level;
+        if (level > 0.01 && d2 < 75 * 75 && lampCount < LAMP_MAX - 1)
+          lampCount = this.addWaterLamp(
+            lampCount,
+            post.x,
+            post.y,
+            post.z,
+            level,
+          );
+      }
+      if (marketLevel > 0.01 && d2 < nearestDist2) {
+        nearestDist2 = d2;
+        nearestLevel = marketLevel;
+        this.harborLampPos.set(market.cx, market.cy, market.cz);
+      }
+    }
+    this.harborLamp.place(this.harborLampPos, nearestLevel);
+    if (this.cats?.nearestLamp(this.catLampScratch)) {
+      lampCount = this.addWaterLamp(
+        lampCount,
+        this.catLampScratch.x,
+        this.catLampScratch.y,
+        this.catLampScratch.z,
+        this.catLampScratch.level,
+      );
+    }
+    for (let i = lampCount; i < LAMP_MAX; i++) this.waterLamps[i]!.level = 0;
     this.water.update(
       this.camera.position.x,
       this.camera.position.z,
       this.clock,
       spots,
+      this.waterLamps,
     );
     this.rain.update(this.clock);
     for (const beacon of this.beacons) beacon.update(this.clock);
@@ -1537,6 +1696,11 @@ export class OceanScene {
     this.wildlife.dispose();
     this.propFade.dispose();
     for (const market of this.markets) market.dispose();
+    for (const market of this.marketLamps)
+      for (const post of market.posts) post.halo.dispose();
+    this.harborLamp.dispose();
+    this.boatHalo?.dispose();
+    this.boatLamp.dispose();
     this.yards.dispose();
     for (const id of [...this.trails.keys()]) this.forgetTrail(id);
     this.self?.craft.label.remove();
