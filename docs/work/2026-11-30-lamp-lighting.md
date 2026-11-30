@@ -1,6 +1,6 @@
 ---
 title: Realistic night lamps, wave-broken water reflections, and boat/market lighting
-state: user-approved
+state: published
 opened: 2026-11-30
 owner: lead
 agents: research (read-only reviewer)
@@ -95,5 +95,5 @@ Read-only review by `research` subagent (0 blockers, 5 minor — all fixed):
 ## Approval and publication
 
 - User approval: task approved 2026-11-30 ("Oke"); visual preview & deploy approved 2026-11-30 ("tạm oke").
-- Commits: pending push
-- Deploys checked: pending
+- Commits: `31f240f` (pushed to `main`, GitHub Actions `Work record` & `Deploy game to GitHub Pages` checks green)
+- Deploys checked: Vercel production `success` (`BXDs2UtzHebDccY3iSdyyRWpZo3n`); verified `https://web-g-3d.vercel.app` serves `assets/index-E57Rg3au.js` -> `assets/ocean-DyOOC_mw.js` containing `harbor-lamp-cast`.
