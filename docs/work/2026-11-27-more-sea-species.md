@@ -1,6 +1,6 @@
 ---
 title: Add five sea creature species with procedural Blender models
-state: user-approved
+state: published
 opened: 2026-11-27
 owner: lead
 agents: image-generator, lead (Blender MCP + implementation), research (read-only code & visual reviewer)
@@ -82,9 +82,13 @@ Read-only reviewer (`research` subagent `dda781d2-2989-471e-af08-419a49a0de08`) 
 
 - Concept approval: 2026-11-27 (`concept_sea_creatures.md`).
 - Model approvals: 2026-11-27 – 2026-11-30 (Cá nóc, Mực ống, Cá đuối, Cá ngừ, Cá kiếm — all 5/5 approved by user).
-- Commits: pending user instruction to commit/push.
-- Deploys checked: not pushed yet.
+- Deploy approval: 2026-11-30 ("Giữ nguyên 5 model đi, deploy luôn").
+- Commits: `1ba03c8` — `feat(ocean): add five sea creature species with procedural Blender models` (740/740 unit tests passed on `main` before push).
+- Deploys checked:
+  - GitHub Actions: `Work record` passed, `Deploy` passed (`1ba03c8`).
+  - Vercel production: `success` ("Deployment has completed") at `https://web-g-3d.vercel.app` (`https://vercel.com/web-g-3d/web-g-3d/GgjEhAitBgD2VTWxqpMgU4KFJtAZ`).
+  - Live asset verification (HTTP 200, exact byte match): `fish-ca-ngu.glb` (322,144 B), `fish-muc-ong.glb` (889,504 B), `fish-ca-noc.glb` (1,210,244 B), `fish-ca-duoi.glb` (1,158,084 B), `fish-ca-kiem.glb` (375,400 B).
 
 ## Follow-ups
 
-- Commit and push to `main` once the user says go, then monitor Vercel deploy, update this record to `published` with commit SHA, and refresh OpenWiki.
+- Refresh affected OpenWiki pages via the OpenWiki lifecycle when convenient.
