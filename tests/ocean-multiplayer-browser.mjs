@@ -56,20 +56,23 @@ async function player(token, id, name) {
   await page.goto(`${origin}/?view=ocean`);
   return { page, context, name };
 }
+// The other players' labels. The patrol ships (nobody's boat) have labels too and are left out.
+const OTHERS = ".ocean-boat-label:not(.is-self):not(.is-npc)";
 const crew = (p) =>
-  p.page.evaluate(() => ({
-    count: document.querySelector("[data-count]").textContent,
-    labels: [
-      ...document.querySelectorAll(".ocean-boat-label:not(.is-self)"),
-    ].map((l) => ({
-      name: l.textContent,
-      hidden: l.hidden,
-      edge: l.dataset.edge === "true",
-      distance: l.dataset.distance,
-      x: l.dataset.x,
-      z: l.dataset.z,
-    })),
-  }));
+  p.page.evaluate(
+    (others) => ({
+      count: document.querySelector("[data-count]").textContent,
+      labels: [...document.querySelectorAll(others)].map((l) => ({
+        name: l.textContent,
+        hidden: l.hidden,
+        edge: l.dataset.edge === "true",
+        distance: l.dataset.distance,
+        x: l.dataset.x,
+        z: l.dataset.z,
+      })),
+    }),
+    OTHERS,
+  );
 try {
   const an = await player("tok-an", "user-an", "An");
   const binh = await player("tok-binh", "user-binh", "Bình");
@@ -84,12 +87,12 @@ try {
     [binh, an],
   ]) {
     await me.page.waitForFunction(
-      (name) =>
+      ([name, others]) =>
         document.querySelector("[data-count]").textContent === "2 thuyền" &&
-        [...document.querySelectorAll(".ocean-boat-label:not(.is-self)")].some(
+        [...document.querySelectorAll(others)].some(
           (l) => l.textContent === name && !l.hidden,
         ),
-      other.name,
+      [other.name, OTHERS],
       { timeout: 60000 },
     );
   }
@@ -110,8 +113,8 @@ try {
   await an.page.keyboard.down("ArrowUp");
   await an.page.keyboard.down("ArrowRight");
   await an.page.waitForFunction(
-    () => {
-      const mark = document.querySelector(".ocean-boat-label[data-edge]");
+    (others) => {
+      const mark = document.querySelector(`${others}[data-edge]`);
       return (
         mark &&
         !mark.hidden &&
@@ -119,7 +122,7 @@ try {
         mark.style.getPropertyValue("--turn").endsWith("rad")
       );
     },
-    null,
+    OTHERS,
     { timeout: 90000 },
   );
   await an.page.keyboard.up("ArrowUp");
@@ -142,6 +145,11 @@ try {
     (checks.get("tok-dead") || 0) <= 3,
     `the dead session was checked ${checks.get("tok-dead")} times, not retried in a loop`,
   );
+
+  // The two pages that are done are closed: under software WebGL four live seas at once are too
+  // slow for the next one to get in.
+  await dead.context.close();
+  await binh.context.close();
 
   // The same account in a second window takes over; the first one is told why.
   const twin = await player("tok-an", "user-an", "An");

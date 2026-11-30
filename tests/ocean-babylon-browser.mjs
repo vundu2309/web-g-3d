@@ -36,18 +36,25 @@ try {
       updatedAt: Date.now(),
     });
     const connect = async (onBoats) => {
-      onBoats(
-        [
-          make("me", "Bạn", 0, 0, 0),
-          make("lan", "Lan", -16, -34, 0.5),
-          make("minh", "Minh", 20, -22, -0.7, true),
-        ],
-        Date.now(),
-      );
+      // Like a server, keep reporting the boats: one that is silent for 30 s (PRESENCE_MS) is
+      // hidden, and a slow software renderer takes longer than that to get through this test.
+      const report = () =>
+        onBoats(
+          [
+            make("me", "Bạn", 0, 0, 0),
+            make("lan", "Lan", -16, -34, 0.5),
+            make("minh", "Minh", 20, -22, -0.7, true),
+          ],
+          Date.now(),
+        );
+      report();
+      const beat = setInterval(report, 2000);
       return {
         uid: "me",
         pose: { x: 0, z: 0, heading: 0, fishing: false },
-        dispose() {},
+        dispose() {
+          clearInterval(beat);
+        },
         publish: async (pose) => {
           window.published.push({ ...pose, at: performance.now() });
         },
@@ -105,6 +112,13 @@ try {
   const clear = await page.evaluate(async () => {
     const scene = window.oceanScene;
     const settle = () => new Promise((resolve) => setTimeout(resolve, 2500));
+    // On a touch screen the mirror is drawn every other frame (reflection.ts), so a frame's
+    // triangle count swings by a whole mirror pass: draw it every frame while counting.
+    const mirror = scene.scene.textures.find(
+      (t) => t.name === "sea-reflection",
+    );
+    const rate = mirror.refreshRate;
+    mirror.refreshRate = 1;
     scene.setClearWater(true, true);
     const onNow = scene.stats().clearWater;
     await settle();
@@ -116,9 +130,13 @@ try {
     scene.setClearWater(true, true);
     const backNow = scene.stats().clearWater;
     await settle();
+    // An on frame on both sides of the off frame: models still arriving only ever add triangles,
+    // and must not pass for the layer's own.
+    const back = scene.stats();
+    mirror.refreshRate = rate;
     // Back to the governor's own care.
     scene.setClearWater(true);
-    return { on, off, onNow, offNow, backNow };
+    return { on, off, back, onNow, offNow, backNow };
   });
   assert.equal(clear.onNow, true, "the see-through sea switches on");
   assert.equal(clear.offNow, false, "and off (the opaque sea)");
@@ -135,8 +153,9 @@ try {
     "nothing is drawn when it is off",
   );
   assert.ok(
-    clear.on.triangles > clear.off.triangles,
-    `the layer is a pass over some meshes: ${clear.on.triangles} on, ${clear.off.triangles} off`,
+    clear.on.triangles > clear.off.triangles &&
+      clear.back.triangles > clear.off.triangles,
+    `the layer is a pass over some meshes: ${clear.on.triangles} on, ${clear.off.triangles} off, ${clear.back.triangles} on again`,
   );
   console.log(
     `clear water: ${clear.on.triangles} triangles on (${clear.on.clearWaterMeshes} meshes in the layer), ${clear.off.triangles} off (the layer's pass: ${clear.on.triangles - clear.off.triangles})`,
@@ -312,7 +331,21 @@ try {
       [hour, weather],
     );
     await page.waitForTimeout(700);
-    const stats = await page.evaluate(() => window.oceanScene.stats());
+    // The rain's own mesh: the whole frame's triangle count swings with the mirror's every other
+    // frame (and with the view), so a difference between two frames says nothing about the rain.
+    const drops = await page.evaluate(async () => {
+      for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+      const scene = window.oceanScene.scene;
+      const active = scene.getActiveMeshes();
+      const meshes = scene.meshes.filter((mesh) => mesh.name === "rain");
+      return meshes.map((mesh) => ({
+        drawn:
+          mesh.isVisible &&
+          mesh.isEnabled() &&
+          active.data.slice(0, active.length).includes(mesh),
+        triangles: mesh.getTotalIndices() / 3,
+      }));
+    });
     const state = await page.evaluate(async () => {
       const { SEA } = await import("/src/ocean/sea-atmosphere.ts");
       return {
@@ -340,7 +373,7 @@ try {
         sum += 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
       return sum / (px.length / 4);
     }, shot);
-    return { stats, state, mean };
+    return { drops, state, mean };
   };
   const noon = await look(12, "clear");
   const midnight = await look(0, "clear");
@@ -360,9 +393,15 @@ try {
   );
   assert.equal(noon.state.rain, 0);
   assert.ok(rain.state.rain > 0.7, "rain is falling");
-  assert.ok(
-    rain.stats.triangles >= noon.stats.triangles + 2500,
-    `the rain is one mesh of 3,000 triangles (${rain.stats.triangles} against ${noon.stats.triangles})`,
+  assert.deepEqual(
+    rain.drops,
+    [{ drawn: true, triangles: 3000 }],
+    "the rain is one mesh of 3,000 triangles, drawn in the rain",
+  );
+  assert.deepEqual(
+    noon.drops,
+    [{ drawn: false, triangles: 3000 }],
+    "and not drawn in clear weather",
   );
   assert.ok(rain.state.fog > noon.state.fog, "rain thickens the fog");
   assert.ok(rain.state.sun < noon.state.sun * 0.6, "rain dims the sun");
