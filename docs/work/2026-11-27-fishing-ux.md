@@ -1,6 +1,6 @@
 ---
 title: Fishing gameplay pacing, counter-pull and Coastal Frosted Glass Fishing HUD
-state: user-approved
+state: published
 opened: 2026-11-27
 owner: lead
 agents: research (read-only reviewer)
@@ -82,8 +82,10 @@ Read-only review by `research` subagent:
 ## Approval and publication
 
 - User approval: task approved 2026-11-27; deployment explicitly approved by user on 2026-11-30 ("deploy đi").
-- Commits: pending push SHA
-- Deploys checked: pending
+- Commits: `07ae131` — `feat(ocean): fishing fight pacing, counter-pull and Coastal Frosted Glass HUD`
+- Deploys checked:
+  - GitHub Actions (`07ae131`): `Work record` PASS (12s), `Deploy` PASS (1m17s).
+  - Vercel (`07ae131`): `success` (`2VZ5ivaWUFnHW1TQXWpcqPsk3oYn`), live verified at `https://web-g-3d.vercel.app` (`assets/index-B3IGrD0F.css`, `assets/index-CqjqE3hR.js`).
 
 ## Follow-ups
 
