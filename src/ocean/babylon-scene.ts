@@ -83,7 +83,7 @@ import { FOG_DENSITY, HORIZON } from "./sea-style.ts";
 import { stepAtmosphere } from "./sea-atmosphere.ts";
 import { createRain, type Rain } from "./rain.ts";
 import { createBeacon, type Beacon } from "./beacon.ts";
-import { createSeaLights } from "./art/lighting.ts";
+import { createSeaLights, type BoatShadowRig } from "./art/lighting.ts";
 import {
   clearOf,
   edgeIndicator,
@@ -162,6 +162,7 @@ export class OceanScene {
   private readonly scene: Scene;
   private readonly camera: FreeCamera;
   private readonly water: Water;
+  private readonly shadows: BoatShadowRig | undefined;
   private readonly sky: Sky;
   private readonly rain: Rain;
   private readonly beacons: Beacon[] = [];
@@ -307,7 +308,7 @@ export class OceanScene {
     this.camera.minZ = 0.5;
     this.camera.maxZ = 3200;
     this.scene.activeCamera = this.camera;
-    createSeaLights(this.scene);
+    this.shadows = createSeaLights(this.scene).shadows;
     this.water = createWater(this.scene);
     this.sky = createSky(this.scene);
     this.rain = createRain(this.scene);
@@ -454,6 +455,7 @@ export class OceanScene {
       ? dressBoat(models, craft.palette, craft.mesh, craft.mesh.name, others)
       : this.codeBoat(craft);
     if (others) showBoatLevel(craft.look, craft.level);
+    else this.syncSelfShadows();
     // A patrol ship's lights need its own model (the lenses); until it has loaded there are none.
     craft.lights?.dispose();
     craft.lights = undefined;
@@ -483,11 +485,18 @@ export class OceanScene {
     craft.rod.setVisible(!craft.npc && level < 2);
   }
 
+  /** Registers the player's current boat hull, cabin and rod meshes with the scoped shadow rig. */
+  private syncSelfShadows() {
+    if (!this.self || !this.shadows) return;
+    this.shadows.setTarget(this.self.craft.mesh.getChildMeshes(false));
+  }
+
   /** A boat of another tier: its model, and its rod at its own holder. */
   private refit(craft: Craft, tier: number) {
     craft.tier = tier;
     this.dress(craft);
     this.newRod(craft);
+    if (craft === this.self?.craft) this.syncSelfShadows();
   }
 
   /** The craft's rod, built again for its boat's holder and its rod tier (a boat or a rod was changed). */
@@ -502,6 +511,7 @@ export class OceanScene {
       craft.rodTier,
     );
     if (craft.level >= 2) craft.rod.setVisible(false);
+    if (craft === this.self?.craft) this.syncSelfShadows();
   }
 
   /** The fishing gear, with the chosen bait already on its line. */
@@ -708,6 +718,7 @@ export class OceanScene {
       craft,
       uid,
     };
+    this.syncSelfShadows();
     this.viewHeading = pose.heading;
     this.viewReady = false;
   }
@@ -1418,6 +1429,7 @@ export class OceanScene {
       label.style.top = `${at.y * 100}%`;
     };
     if (this.self) {
+      this.shadows?.follow(this.self.physics.view.position);
       const s = this.self.physics.state();
       place(
         this.self.craft,
@@ -1529,6 +1541,7 @@ export class OceanScene {
     for (const id of [...this.trails.keys()]) this.forgetTrail(id);
     this.self?.craft.label.remove();
     this.self?.physics.dispose();
+    this.shadows?.dispose();
     this.fleet.clear();
     this.scene.dispose();
     this.engine.dispose();

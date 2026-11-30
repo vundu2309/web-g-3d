@@ -39,6 +39,7 @@ export const PROBES = [
     feature: true,
   },
   { name: "yards", off: "0", label: "Xưởng tàu (ba bến)", feature: true },
+  { name: "shadows", off: "0", label: "Bóng đổ mặt trời", feature: true },
   { name: "scale", off: "1", label: "Ép độ phân giải 1x", feature: false },
 ] as const;
 

@@ -60,6 +60,10 @@ const LOOKS: Record<SolidLook, Look> = {
 };
 
 const solids = new WeakMap<Scene, Map<SolidLook, StandardMaterial>>();
+const rimState = new WeakMap<
+  Scene,
+  { r: number; g: number; b: number; strength: number }
+>();
 
 /** The shared solid material for a look in this scene. */
 export function solidMaterial(scene: Scene, look: SolidLook): StandardMaterial {
@@ -72,10 +76,14 @@ export function solidMaterial(scene: Scene, look: SolidLook): StandardMaterial {
     found.diffuseColor = Color3.White();
     found.specularColor = new Color3(spec.shine, spec.shine, spec.shine);
     found.backFaceCulling = !spec.doubleSided;
-    // The rim light: a cool glow on edges that turn away from the viewer, on top of the
-    // look's own glow, so every solid object gets the same soft edge.
+    // The rim light: a soft edge on faces turning away from the viewer, using the latest
+    // atmosphere rim for this scene (falling back to the midday baseline before the first tick).
     const glow = new Color3(...spec.glow);
-    const rim = LIGHT.rim.colour.scale(LIGHT.rim.strength * spec.rim);
+    const active = rimState.get(scene);
+    const k = (active ? active.strength : LIGHT.rim.strength) * spec.rim;
+    const rim = active
+      ? new Color3(active.r * k, active.g * k, active.b * k)
+      : LIGHT.rim.colour.scale(k);
     found.emissiveColor = Color3.White();
     found.emissiveFresnelParameters = new FresnelParameters({
       power: LIGHT.rim.power,
@@ -87,6 +95,42 @@ export function solidMaterial(scene: Scene, look: SolidLook): StandardMaterial {
     byLook.set(look, found);
   }
   return found;
+}
+
+/**
+ * Updates the dynamic rim-light tint on every shared solid material in `scene` without allocating.
+ * Called from `art/lighting.ts` as the sky and sun move from midday to sunset and night.
+ */
+export function updateSolidRim(
+  scene: Scene,
+  r: number,
+  g: number,
+  b: number,
+  strength: number,
+) {
+  let cached = rimState.get(scene);
+  if (!cached) {
+    cached = { r, g, b, strength };
+    rimState.set(scene, cached);
+  } else {
+    cached.r = r;
+    cached.g = g;
+    cached.b = b;
+    cached.strength = strength;
+  }
+  const byLook = solids.get(scene);
+  if (!byLook) return;
+  for (const [look, mat] of byLook) {
+    const spec = LOOKS[look];
+    const params = mat.emissiveFresnelParameters;
+    if (!params) continue;
+    const k = strength * spec.rim;
+    params.rightColor.set(
+      spec.glow[0] + r * k,
+      spec.glow[1] + g * k,
+      spec.glow[2] + b * k,
+    );
+  }
 }
 
 /** Gives a mesh a solid look and tells it to read its colours from its vertices. */
