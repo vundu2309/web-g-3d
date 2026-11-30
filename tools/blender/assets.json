@@ -122,6 +122,13 @@
       "nodes": ["arm-left", "arm-right", "body", "head", "tail", "vendor-tu"],
       "maxTriangles": 3550
     },
+    "fish-ca-duoi.glb": {
+      "group": "fish",
+      "source": "tools/blender/fish.py",
+      "how": "export_all(out_dir)",
+      "nodes": ["body", "fish", "hook"],
+      "maxTriangles": 42130
+    },
     "fish-ca-he.glb": {
       "group": "fish",
       "source": "community",
@@ -135,6 +142,13 @@
       "how": "BlenderKit download, see docs/ocean.md 'Sea animal models'",
       "nodes": ["body", "fish", "hook"],
       "maxTriangles": 620
+    },
+    "fish-ca-kiem.glb": {
+      "group": "fish",
+      "source": "tools/blender/fish.py",
+      "how": "export_all(out_dir)",
+      "nodes": ["body", "fish", "hook"],
+      "maxTriangles": 13560
     },
     "fish-ca-madeka.glb": {
       "group": "fish",
@@ -150,6 +164,13 @@
       "nodes": ["body", "fish", "hook"],
       "maxTriangles": 7240
     },
+    "fish-ca-ngu.glb": {
+      "group": "fish",
+      "source": "tools/blender/fish.py",
+      "how": "export_all(out_dir)",
+      "nodes": ["body", "fish", "hook"],
+      "maxTriangles": 11630
+    },
     "fish-ca-ngua.glb": {
       "group": "fish",
       "source": "community",
@@ -157,12 +178,26 @@
       "nodes": ["body", "fish", "hook"],
       "maxTriangles": 36860
     },
+    "fish-ca-noc.glb": {
+      "group": "fish",
+      "source": "tools/blender/fish.py",
+      "how": "export_all(out_dir)",
+      "nodes": ["body", "fish", "hook"],
+      "maxTriangles": 43860
+    },
     "fish-cua-bien.glb": {
       "group": "fish",
       "source": "community",
       "how": "BlenderKit download, see docs/ocean.md 'Sea animal models'",
       "nodes": ["body", "fish", "hook"],
       "maxTriangles": 79610
+    },
+    "fish-muc-ong.glb": {
+      "group": "fish",
+      "source": "tools/blender/fish.py",
+      "how": "export_all(out_dir)",
+      "nodes": ["body", "fish", "hook"],
+      "maxTriangles": 32280
     },
     "fish-rua-bien.glb": {
       "group": "fish",

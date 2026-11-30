@@ -66,7 +66,7 @@ test("the species table is consistent and every zone has fish", () => {
       zone,
     );
   assert.equal(speciesById("ca-map").name, "Cá mập");
-  assert.equal(SPECIES.length, 10, "ten animals, one model file each");
+  assert.equal(SPECIES.length, 15, "fifteen animals, one model file each");
 });
 
 test("zones follow the distance to the nearest island shore", () => {
@@ -476,24 +476,24 @@ const rareShares = (zone, tier, sweet = false, seed = 77, rolls = 20000) => {
 };
 
 test("rollFish with no bait is the old roll: the same fish and the same rng draws as before the baits", () => {
-  // Recorded from rollFish before the bait parameter existed (rng seed 2024).
+  // Recorded from rollFish with the 15-species table (rng seed 2024).
   const RECORDED = [
     "ca-madeka:0.05",
     "sao-bien:0.18",
     "cua-bien:1.95",
-    "sua:3.44",
+    "ca-he:0.22",
     "sua:2.86",
     "sua:2.45",
-    "rua-bien:28.8",
+    "ca-noc:0.43",
     "sua:3.11",
-    "ca-heo:60.3",
-    "ca-heo:85.1",
+    "tom-hum:0.51",
+    "tom-hum:1.31",
     "sua:1.91",
     "ca-map:94.8",
-    "sua:0.97",
+    "muc-ong:0.97",
     "sua:0.35",
-    "sua:1.27",
-    "ca-he:0.24",
+    "muc-ong:1.27",
+    "muc-ong:3.91",
   ];
   const run = (bait) => {
     const rng = seeded(2024);

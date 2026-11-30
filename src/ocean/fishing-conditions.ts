@@ -32,6 +32,7 @@ export const BANDS: Readonly<Record<Band, Layer>> = {
   night: {
     weights: {
       "tom-hum": 1.6,
+      "muc-ong": 1.5,
       "ca-map": 1.4,
       "cua-bien": 1.3,
       "ca-heo": 0.6,
@@ -39,20 +40,32 @@ export const BANDS: Readonly<Record<Band, Layer>> = {
     },
     wait: 1.1,
   },
-  twilight: { weights: { "ca-ngua": 1.3 }, bite: 0.85, wait: 0.9 },
-  day: { weights: { "ca-heo": 1.4, "ca-he": 1.3, "rua-bien": 1.2 } },
+  twilight: {
+    weights: { "ca-ngua": 1.3, "ca-noc": 1.4, "ca-kiem": 1.4 },
+    bite: 0.85,
+    wait: 0.9,
+  },
+  day: {
+    weights: {
+      "ca-heo": 1.4,
+      "ca-he": 1.3,
+      "ca-ngu": 1.3,
+      "rua-bien": 1.2,
+      "ca-kiem": 1.2,
+    },
+  },
 };
 
 /** By the weather. */
 export const SKIES: Readonly<Record<WeatherKind, Layer>> = {
-  clear: {},
-  overcast: { bite: 0.85 },
+  clear: { weights: { "ca-noc": 1.2 } },
+  overcast: { weights: { "ca-duoi": 1.3 }, bite: 0.85 },
   rain: {
-    weights: { "cua-bien": 1.4, "sao-bien": 1.3, sua: 1.2 },
+    weights: { "cua-bien": 1.4, "sao-bien": 1.3, sua: 1.2, "muc-ong": 1.2 },
     bite: 0.9,
     wait: 0.9,
   },
-  fog: { weights: { sua: 1.5, "ca-map": 1.3 }, wait: 1.15 },
+  fog: { weights: { sua: 1.5, "ca-duoi": 1.4, "ca-map": 1.3 }, wait: 1.15 },
 };
 
 /** A species' product over the layers stays in this range, and a bite chance and a wait stay in theirs. */

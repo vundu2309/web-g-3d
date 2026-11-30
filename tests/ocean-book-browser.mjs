@@ -97,15 +97,19 @@ try {
     await tab.waitFor();
     await tap(page, tab);
     await page.locator(".book-cell").first().waitFor();
-    assert.equal(await page.locator(".book-cell").count(), 10, "ten species");
+    assert.equal(
+      await page.locator(".book-cell").count(),
+      15,
+      "fifteen species",
+    );
     assert.equal(
       await page.locator(".book-cell.is-unknown").count(),
-      8,
-      "eight not met yet",
+      13,
+      "thirteen not met yet",
     );
     assert.match(
       await page.locator(".book-progress").innerText(),
-      /^2\/10 loài$/,
+      /^2\/15 loài$/,
     );
     const found = page.locator(".book-cell:not(.is-unknown)");
     assert.match(

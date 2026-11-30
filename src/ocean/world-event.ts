@@ -3,6 +3,7 @@ import { SPECIES, zoneAt } from "./fishing.ts";
 import { slotOf, slotStart, HOUR_MS } from "./game-clock.ts";
 import { compassWord, isOpenWater } from "./hot-spots.ts";
 import { timeLeftText } from "./game-clock.ts";
+import { GIANT_SPECIES } from "./event-board.ts";
 import { coastDistance } from "./shore.ts";
 import { HARBOR } from "./model.ts";
 
@@ -99,14 +100,15 @@ export const inRing = (ev: WorldEvent, x: number, z: number) =>
   Math.hypot(x - ev.x, z - ev.z) <= EVENT_RADIUS;
 
 /**
- * Multipliers for the species chance inside the ring: 1 for the species a giant may be (rarity 2
- * or 3 and met in deep water: the lobster, the dolphin, the shark), 0 for all others, so a lure in
- * the ring only ever lands a giant. The ring lies in open or deep water, where all three live.
+ * Multipliers for the species chance inside the ring: 1 for the species a giant may be (the
+ * server's GIANT_SPECIES: the lobster, the dolphin, the shark), 0 for all others, so a lure in
+ * the ring only ever lands a giant the server's event board accepts.
  */
 export function giantWeights(): Record<string, number> {
+  const allowed = new Set<string>(GIANT_SPECIES);
   const weights: Record<string, number> = {};
   for (const species of SPECIES)
-    weights[species.id] = species.rarity >= 2 && species.zones.deep > 0 ? 1 : 0;
+    weights[species.id] = allowed.has(species.id) ? 1 : 0;
   return weights;
 }
 

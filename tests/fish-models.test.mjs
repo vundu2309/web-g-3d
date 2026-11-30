@@ -38,7 +38,12 @@ const SOURCE_TRIANGLES = {
   "ca-he": 11136,
   "ca-ngua": 36136,
   "rua-bien": 17512,
+  "muc-ong": 31640,
+  "ca-noc": 42996,
   "tom-hum": 10214,
+  "ca-ngu": 11398,
+  "ca-duoi": 41296,
+  "ca-kiem": 13288,
   "ca-heo": 600,
   "ca-map": 7096,
 };
