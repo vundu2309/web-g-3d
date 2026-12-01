@@ -34,7 +34,9 @@ import {
 export {
   COAST_MAX,
   COAST_MIN,
+  islandArchetype,
   islandShape,
+  type IslandArchetype,
   type IslandShape,
 } from "./island-shape.ts";
 
@@ -82,11 +84,11 @@ export function createIsland(
   { seed, radius, lighthouse = false, distant = false }: IslandOptions,
 ): IslandVisual {
   const rng = random(seed);
-  const { peak, height, coast } = islandShape(seed, radius);
+  const { archetype, peak, height, coast } = islandShape(seed, radius);
 
-  // Terrain grid with colours from height and slope. It reaches out over the shallow shelf (the
-  // coast is inside 0.99 of the radius); the sea's surface hides everything deeper than the
-  // waves' troughs, so cells that lie wholly deeper than 0.9 m are left out.
+  // Terrain grid with colours from height, slope, geological strata and curvature. It reaches out
+  // over the shallow shelf (the coast is inside 0.99 of the radius); the sea's surface hides
+  // everything deeper than the waves' troughs, so cells wholly deeper than 0.9 m are left out.
   const extent = radius * 1.4;
   // Cells about 3.5 m wide whatever the size, so a big island keeps the beach's detail.
   const segments = distant
@@ -100,47 +102,122 @@ export function createIsland(
   const sand = hex(PAL.sand.dry);
   const grassLow = hex(PAL.plants.grassLow);
   const grassHigh = hex(PAL.plants.grassHigh);
+  const moss = hex(PAL.stone.moss);
   const rock = hex(PAL.stone.rock);
   const rockDark = hex(PAL.stone.dark);
+  const limestone = hex(PAL.stone.limestone);
+  const cliffWarm = hex(PAL.stone.cliffWarm);
+  const soil = hex(PAL.stone.soil);
   const dry = hex(PAL.plants.grassDry);
-  for (let iz = 0; iz <= segments; iz++)
+  const rockFrom =
+    archetype === "crag" ? 0.28 : archetype === "mesa" ? 0.28 : 0.34;
+  const rockTo =
+    archetype === "crag" ? 0.56 : archetype === "mesa" ? 0.56 : 0.64;
+  const stride = segments + 1;
+  const cell = (extent * 2) / segments;
+  const heights = new Float32Array(stride * stride);
+  for (let iz = 0; iz <= segments; iz++) {
+    const z = -extent + iz * cell;
     for (let ix = 0; ix <= segments; ix++) {
-      const x = -extent + (ix / segments) * extent * 2;
-      const z = -extent + (iz / segments) * extent * 2;
+      const x = -extent + ix * cell;
       const y = height(x, z);
+      heights[iz * stride + ix] = y;
       positions.push(x, Math.max(drawnBed(y), floor), z);
-      const slope = Math.hypot(
-        height(x + 0.5, z) - height(x - 0.5, z),
-        height(x, z + 0.5) - height(x, z - 0.5),
-      );
-      // Patches of dry grass, ripples in the sand and a few rocky outcrops, from slow noise.
-      const patch = noise(x * 0.09 + 20, z * 0.09, seed + 3);
-      const ripple = noise(x * 0.7, z * 0.7, seed + 5) - 0.5;
-      const outcrop = noise(x * 0.13 + 40, z * 0.13, seed + 9);
+    }
+  }
+  const invTwoCell = 1 / (2 * cell);
+  for (let iz = 0; iz <= segments; iz++) {
+    const z = -extent + iz * cell;
+    const izPrev = Math.max(0, iz - 1);
+    const izNext = Math.min(segments, iz + 1);
+    for (let ix = 0; ix <= segments; ix++) {
+      const x = -extent + ix * cell;
+      const idx = iz * stride + ix;
+      const y = heights[idx]!;
       let c: Color3;
-      if (y < 0.15) c = wet;
-      else if (y < 0.5) c = Color3.Lerp(wet, sand, (y - 0.15) / 0.35);
-      else {
+      let shade = 1;
+      if (y < 0.15) {
+        c = wet;
+      } else if (y < 0.5) {
+        c = Color3.Lerp(wet, sand, (y - 0.15) / 0.35);
+      } else {
+        const ixPrev = Math.max(0, ix - 1);
+        const ixNext = Math.min(segments, ix + 1);
+        const hL = heights[iz * stride + ixPrev]!;
+        const hR = heights[iz * stride + ixNext]!;
+        const hD = heights[izPrev * stride + ix]!;
+        const hU = heights[izNext * stride + ix]!;
+        const slope = Math.hypot(
+          (hR - hL) * invTwoCell,
+          (hU - hD) * invTwoCell,
+        );
+        // Local curvature from cached grid neighbours (0 extra height() calls): concave gullies darken & pick up moss.
+        const curv = y - (hL + hR + hD + hU) * 0.25;
+        // Patches of dry grass, ripples in the sand and rocky outcrops, from slow noise.
+        const patch = noise(x * 0.09 + 20, z * 0.09, seed + 3);
+        const ripple = noise(x * 0.7, z * 0.7, seed + 5) - 0.5;
+        const outcrop = noise(x * 0.13 + 40, z * 0.13, seed + 9);
         const beach = Color3.Lerp(
           sand,
           wet,
           0.1 + 0.25 * Math.max(0, ripple + 0.2),
         );
-        let green = Color3.Lerp(
-          grassLow,
-          grassHigh,
-          Math.min(1, (y - 1) / (peak * 0.8)),
+        const hRatio = Math.min(
+          1,
+          Math.max(0, (y - 1) / Math.max(peak * 0.85, 1)),
         );
-        green = Color3.Lerp(green, dry, smooth(0.58, 0.76, patch) * 0.7);
-        if (y > 2.2 && (slope > 0.75 || outcrop > 0.8))
-          // Rock outcrops in bands, like layers.
-          green = Math.floor(y * 1.8 + patch * 2) % 2 ? rock : rockDark;
-        // Sand fades into grass behind the beach, unevenly.
+        let green = Color3.Lerp(grassLow, grassHigh, hRatio);
+        // Damp moss in sheltered concave gullies, sun-warmed dry grass on exposed ridges.
+        green = Color3.Lerp(green, moss, smooth(-0.06, -0.32, curv) * 0.55);
+        green = Color3.Lerp(
+          green,
+          dry,
+          smooth(0.55, 0.76, patch + hRatio * 0.12) * 0.65,
+        );
+        // Stratified coastal cliff rock on steep slopes, upper crag peaks, and jutting headlands.
+        const headlandBand = smooth(0.55, 1.15, y) * smooth(3.8, 2.5, y);
+        const headland =
+          headlandBand > 0.005
+            ? smooth(radius * 0.945, radius * 0.985, coast(Math.atan2(z, x))) *
+              0.55 *
+              headlandBand
+            : 0;
+        const cragPeak =
+          archetype === "crag" ? smooth(peak * 0.68, peak * 0.92, y) * 0.45 : 0;
+        const rockWeight = Math.min(
+          1,
+          Math.max(
+            y > 1.6
+              ? smooth(rockFrom, rockTo, slope + (outcrop - 0.5) * 0.14)
+              : 0,
+            cragPeak,
+            headland,
+          ),
+        );
+        if (rockWeight > 0.01) {
+          const strata = 0.5 + 0.5 * Math.sin(y * 1.4 + patch * 3.1);
+          const warmBand = smooth(0.35, 0.75, outcrop);
+          const bandA = Color3.Lerp(rockDark, rock, strata);
+          const bandB = Color3.Lerp(cliffWarm, limestone, strata);
+          const cliffCol = Color3.Lerp(bandA, bandB, warmBand * 0.75);
+          // Warm coastal soil skirt where grass meets exposed cliff faces.
+          const skirt = Math.min(1, rockWeight * (1 - rockWeight) * 2.4);
+          green = Color3.Lerp(green, soil, skirt * 0.65);
+          green = Color3.Lerp(green, cliffCol, rockWeight);
+        }
+        // Sand fades into grass/rock behind the beach, unevenly.
         c = Color3.Lerp(beach, green, smooth(0.95, 1.45, y + ripple * 0.5));
+        shade = 1 + Math.max(-0.11, Math.min(0.06, curv * 0.22));
       }
-      const jitter = (rng() - 0.5) * 0.05;
-      colors.push(c.r + jitter, c.g + jitter, c.b + jitter, 1);
+      const jitter = (rng() - 0.5) * 0.045;
+      colors.push(
+        Math.min(1, Math.max(0, c.r * shade + jitter)),
+        Math.min(1, Math.max(0, c.g * shade + jitter)),
+        Math.min(1, Math.max(0, c.b * shade + jitter)),
+        1,
+      );
     }
+  }
   const deep = (i: number) => positions[i * 3 + 1]! <= floor;
   for (let iz = 0; iz < segments; iz++)
     for (let ix = 0; ix < segments; ix++) {
@@ -455,6 +532,117 @@ export function createIsland(
         0.04,
         rgbOf(PAL.paint.red),
       );
+    }
+  }
+
+  // Sculpted coastal headland sea stacks & upper cliff monoliths merged into the island mesh
+  // (0 extra draw calls): breaks up the smooth grid silhouette with bold faceted karst rock.
+  if (!distant) {
+    const stonePalette = [
+      rgbOf(PAL.stone.limestone),
+      rgbOf(PAL.stone.rock),
+      rgbOf(PAL.stone.cliffWarm),
+      rgbOf(PAL.stone.dark),
+    ] as const;
+    const clearOfKeepOut = (x: number, z: number, margin: number) =>
+      keepOut.every((k) => {
+        const mx = (k.ax + k.bx) * 0.5;
+        const mz = (k.az + k.bz) * 0.5;
+        return Math.hypot(x - mx, z - mz) > k.r + margin;
+      });
+    const addRockStack = (
+      cx: number,
+      cz: number,
+      scale: number,
+      stackRng: () => number,
+    ) => {
+      const base = Math.max(-1.2, height(cx, cz)) - 2.4;
+      const mainH = (7.5 + stackRng() * 6.5) * scale;
+      const mainR = (3.4 + stackRng() * 2.2) * scale;
+      const mainYaw = stackRng() * Math.PI * 2;
+      geo.cone(
+        cx,
+        base,
+        cz,
+        mainR,
+        mainH,
+        6,
+        stonePalette[Math.floor(stackRng() * 2)]!,
+        mainYaw,
+        mainR * (0.28 + stackRng() * 0.22),
+      );
+      // 2-3 flanking stepped rock buttresses anchored around the main monolith.
+      const flanks = 2 + (stackRng() > 0.45 ? 1 : 0);
+      for (let f = 0; f < flanks; f++) {
+        const fa = mainYaw + f * ((Math.PI * 2) / flanks) + stackRng() * 0.5;
+        const fd = mainR * (0.65 + stackRng() * 0.45);
+        const fx = cx + Math.cos(fa) * fd;
+        const fz = cz + Math.sin(fa) * fd;
+        const fh = mainH * (0.42 + stackRng() * 0.34);
+        const fr = mainR * (0.48 + stackRng() * 0.25);
+        geo.cone(
+          fx,
+          Math.max(-1.4, height(fx, fz)) - 2.2,
+          fz,
+          fr,
+          fh,
+          5,
+          stonePalette[1 + (f % 3)]!,
+          stackRng() * Math.PI,
+          fr * (0.32 + stackRng() * 0.24),
+        );
+      }
+      keepOut.push({
+        ax: cx,
+        az: cz,
+        bx: cx,
+        bz: cz,
+        r: mainR * 1.35 + 2.5,
+      });
+    };
+
+    const stackRng = random(seed ^ 0x4c1f);
+    const sizeScale = Math.max(0.85, Math.min(1.55, radius / 120));
+    // Pick up to 3 well-separated jutting coastal headlands for dramatic sea stacks.
+    const candidates: { angle: number; reach: number }[] = [];
+    for (let i = 0; i < 36; i++) {
+      const a = (i / 36) * Math.PI * 2;
+      candidates.push({ angle: a, reach: coast(a) });
+    }
+    candidates.sort((a, b) => b.reach - a.reach);
+    const chosenAngles: number[] = [];
+    const stackTarget = archetype === "atoll" ? 2 : 3;
+    for (const cand of candidates) {
+      if (chosenAngles.length >= stackTarget) break;
+      if (
+        chosenAngles.some((prev) => {
+          const d = Math.abs(cand.angle - prev);
+          return Math.min(d, Math.PI * 2 - d) < 1.25;
+        })
+      )
+        continue;
+      const dist = cand.reach - 4.5;
+      const sx = Math.cos(cand.angle) * dist;
+      const sz = Math.sin(cand.angle) * dist;
+      if (!clearOfKeepOut(sx, sz, 11)) continue;
+      chosenAngles.push(cand.angle);
+      addRockStack(sx, sz, sizeScale * (0.9 + stackRng() * 0.3), stackRng);
+    }
+
+    // Add 2 jagged limestone ridge outcrops on crag/twin upper shoulders (away from lighthouse).
+    if (archetype === "crag" || archetype === "twin") {
+      let placed = 0;
+      for (let t = 0; t < 24 && placed < 2; t++) {
+        const a = stackRng() * Math.PI * 2;
+        const r = radius * (0.18 + stackRng() * 0.34);
+        const rx = Math.cos(a) * r;
+        const rz = Math.sin(a) * r;
+        const y = height(rx, rz);
+        if (y < peak * 0.45 || y > peak * 0.88) continue;
+        if (!clearOfKeepOut(rx, rz, 14)) continue;
+        addRockStack(rx, rz, sizeScale * 0.85, stackRng);
+        placed++;
+      }
     }
   }
 

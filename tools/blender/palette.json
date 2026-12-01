@@ -58,6 +58,9 @@
   "stone": {
     "rock": 9278104,
     "dark": 7699331,
+    "limestone": 11972770,
+    "cliffWarm": 10191723,
+    "soil": 9203792,
     "moss": 7314008,
     "night": 2832970
   },

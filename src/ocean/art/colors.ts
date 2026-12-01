@@ -52,7 +52,15 @@ export const PAL = {
   hull: { boot: 0xfff3d6, waterline: 0x8c3a35 },
   metal: { steel: 0x4b4f56, light: 0xcfd6df },
   light: { lamp: 0xffe28a },
-  stone: { rock: 0x8d9298, dark: 0x757b83, moss: 0x6f9a58, night: 0x2b3a4a },
+  stone: {
+    rock: 0x8d9298,
+    dark: 0x757b83,
+    limestone: 0xb6b0a2,
+    cliffWarm: 0x9b836b,
+    soil: 0x8c7050,
+    moss: 0x6f9a58,
+    night: 0x2b3a4a,
+  },
   sand: { wet: 0xc9b27b, dry: 0xf2dca2 },
   /** The sea floor (seabed.ts): sand and silt, weed, and the coral heads. */
   seabed: {

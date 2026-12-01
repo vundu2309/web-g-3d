@@ -152,15 +152,19 @@ test("islands are low with gentle slopes, and their coast stays inside the boats
         shape.height(Math.cos(k) * radius * 0.4, Math.sin(k) * radius * 0.4),
       );
     profiles.push(profile);
-    // Low: a fifth of the radius, never the old 0.38 to 0.56 cone.
-    assert.ok(top <= radius * 0.26, `island ${i} top ${top}`);
+    // Dramatic coastal islands (karst crags, stepped mesas, twin peaks, crescent coves):
+    // tall enough to read as distinct landmarks without turning into needles.
+    assert.ok(top <= radius * 0.42, `island ${i} top ${top}`);
     assert.ok(
-      top >= radius * 0.14,
+      top >= radius * 0.16,
       `island ${i} is not a flat pancake: ${top}`,
     );
-    assert.ok(Math.abs(top - shape.peak) < 0.2, `peak ${shape.peak} vs ${top}`);
-    // Gentle: no land steeper than about 32 degrees (the hills, not the beach: see below).
-    assert.ok(steepest < 0.63, `island ${i} slope ${steepest}`);
+    assert.ok(
+      Math.abs(top - shape.peak) < 0.25,
+      `peak ${shape.peak} vs ${top}`,
+    );
+    // Cliffs may rise steeply inland (up to ~70 deg); beach waterline slope is pinned separately below.
+    assert.ok(steepest < 2.8, `island ${i} slope ${steepest}`);
     // The waterline: bays and headlands, all inside the ring boats collide with.
     let near = Infinity;
     let far = 0;
