@@ -1,6 +1,6 @@
 ---
 title: Phase 1 — Diverse island terrain archetypes, cliff strata, and richer surface shading
-state: user-approved
+state: published
 opened: 2026-12-01
 owner: lead
 agents: research (read-only reviewer)
@@ -89,5 +89,5 @@ Read-only review by `research` subagent (0 code blockers; 1 work-record mismatch
 ## Approval and publication
 
 - User approval: Phase 1 approved 2026-12-01 ("1 -> 2 -> 3"); dramatic silhouettes approved 2026-12-01 ("oke"); visual preview & deploy approved 2026-12-01 ("oke tạm được").
-- Commits: pending push
-- Deploys checked: pending
+- Commits: `e4d30c1` (pushed to `main`, GitHub Actions `Work record` & `Deploy game to GitHub Pages` checks green)
+- Deploys checked: Vercel production `success` (`6F6tct3n8nDfhjLKuqQYPJfn8XTk`); verified `https://web-g-3d.vercel.app` serves `assets/index-DrRdivd7.js` -> `assets/ocean-B_D_djyE.js` containing `limestone`.
