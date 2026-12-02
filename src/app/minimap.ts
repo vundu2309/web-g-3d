@@ -165,23 +165,34 @@ export function createMinimap(
       const r = placeIcon(c, place, at, unit);
       if (badges) numberBadge(c, place.number, at, r, unit);
     }
-    // A scale bar: 100 m.
-    const bar = mapScale(px) * 100;
-    c.strokeStyle = INK;
-    c.lineWidth = Math.max(1.5, unit * 0.9);
-    c.beginPath();
-    c.moveTo(unit * 6, px - unit * 7);
-    c.lineTo(unit * 6 + bar, px - unit * 7);
-    c.stroke();
+    // A scale bar: 100 m (drawn on the square big map; clipped by the circular corner compass bezel).
+    if (badges) {
+      const bar = mapScale(px) * 100;
+      c.strokeStyle = INK;
+      c.lineWidth = Math.max(1.5, unit * 0.9);
+      c.beginPath();
+      c.moveTo(unit * 6, px - unit * 7);
+      c.lineTo(unit * 6 + bar, px - unit * 7);
+      c.stroke();
+      c.fillStyle = INK;
+      c.font = `700 ${unit * 5.2}px "Baloo 2", sans-serif`;
+      c.textAlign = "left";
+      c.fillText("100 m", unit * 6, px - unit * 9);
+    }
+    // Compass cardinal labels: N on big map, N/E/S/W coastal compass on the circular corner minimap.
     c.fillStyle = INK;
-    c.font = `700 ${unit * 5.2}px "Baloo 2", sans-serif`;
-    c.textAlign = "left";
-    c.fillText("100 m", unit * 6, px - unit * 9);
-    // North.
-    c.fillStyle = INK;
-    c.font = `800 ${unit * 8}px "Baloo 2", sans-serif`;
+    c.font = `800 ${unit * 7.5}px "Baloo 2", sans-serif`;
     c.textAlign = "center";
-    c.fillText("N", px / 2, unit * 9);
+    c.textBaseline = "middle";
+    c.fillText("N", px / 2, unit * 8.5);
+    if (!badges) {
+      c.font = `800 ${unit * 6.2}px "Baloo 2", sans-serif`;
+      c.fillStyle = "rgba(21, 59, 128, 0.78)";
+      c.fillText("S", px / 2, px - unit * 8.5);
+      c.fillText("W", unit * 8.5, px / 2);
+      c.fillText("E", px - unit * 8.5, px / 2);
+    }
+    c.textBaseline = "alphabetic";
   }
 
   /** Draws a place's icon at `at`; returns its radius (px) so a badge can sit on its edge. */

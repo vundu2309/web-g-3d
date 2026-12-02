@@ -734,6 +734,12 @@ export function createMarketUi(options: MarketUiOptions) {
     return section;
   }
 
+  const TIER_NAMES: Record<ShopKind, readonly string[]> = {
+    rod: ["Cần tre", "Cần san hô", "Cần sợi", "Cần vàng"],
+    bait: ["Mồi cám", "Mồi tôm", "Mồi mực", "Mồi vàng"],
+    boat: ["Thuyền nan", "Thuyền gỗ", "Thuyền máy", "Tàu khơi"],
+  };
+
   function upgradeCard(row: RowView, tier: TierView) {
     const kindName = KIND_NAME[row.kind];
     const name =
@@ -750,16 +756,24 @@ export function createMarketUi(options: MarketUiOptions) {
       fresh = undefined;
     }
     const top = el("div", "upgrade-top");
+    const ribbon = el("span", "upgrade-ribbon", String(tier.tier + 1));
+    ribbon.setAttribute("aria-hidden", "true");
     const icon = el("span", "upgrade-icon");
     icon.innerHTML = ICONS[row.kind];
     // The real thing, drawn from its own model; the glyph stays until (or unless) it is ready.
     showItemThumb(icon, row.kind, tier.tier);
     const mark = el("span", "upgrade-mark");
     mark.innerHTML = MARKS[tier.state];
-    top.append(icon, tierPips(tier.tier), mark);
+    top.append(ribbon, icon, tierPips(tier.tier), mark);
+    const title = el(
+      "strong",
+      "upgrade-name",
+      TIER_NAMES[row.kind][tier.tier] ?? name,
+    );
+    title.setAttribute("aria-hidden", "true");
     const bars = el("div", "upgrade-bars");
     for (const bar of tier.bars) bars.append(barRow(bar));
-    card.append(top, bars, upgradeAction(row, tier, name));
+    card.append(top, title, bars, upgradeAction(row, tier, name));
     const label = el("span", "sr-only", `${name}.`);
     card.prepend(label);
     return card;

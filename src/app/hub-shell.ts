@@ -132,15 +132,14 @@ export function createHubShell(
   }
   const close = document.createElement("button");
   close.type = "button";
-  close.className = "hub-tab is-close fish-store-close";
+  close.className = "hub-close fish-store-close";
   close.setAttribute("aria-label", "Đóng");
-  close.innerHTML = `${icon("close")}<span>Đóng</span>`;
+  close.innerHTML = icon("close");
   close.addEventListener("click", () => dialog.close());
-  rail.append(close);
 
   const page = document.createElement("section");
   page.className = "hub-page";
-  shell.append(rail, page);
+  shell.append(rail, page, close);
   dialog.replaceChildren(shell);
   return page;
 }

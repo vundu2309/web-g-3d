@@ -151,43 +151,47 @@
   pointer-events: none;
   position: relative;
   flex: none;
-  width: 150px;
-  height: 150px;
+  width: 148px;
+  height: 148px;
   border-radius: 50%;
-  background: #ffffffa8;
-  border: 2px solid #ffffffd0;
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 2px solid rgba(255, 255, 255, 0.94);
+  box-shadow:
+    0 8px 24px rgba(21, 59, 128, 0.18),
+    inset 0 1px 0 #fff;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
 .ocean-stick.is-active {
-  background: #ffffffd0;
+  background: rgba(255, 255, 255, 0.86);
 }
 .ocean-stick-mark {
   position: absolute;
-  font-size: 13px;
-  font-weight: 700;
-  color: #153b80;
-  opacity: 0.6;
+  font-size: 12px;
+  font-weight: 800;
+  color: rgba(21, 59, 128, 0.5);
   pointer-events: none;
 }
 .ocean-stick-mark[data-dir="up"] {
   left: 50%;
-  top: 6px;
+  top: 8px;
   transform: translateX(-50%);
 }
 .ocean-stick-mark[data-dir="down"] {
   left: 50%;
-  bottom: 6px;
+  bottom: 8px;
   transform: translateX(-50%);
 }
 .ocean-stick-mark[data-dir="left"] {
-  left: 8px;
+  left: 10px;
   top: 50%;
   transform: translateY(-50%);
 }
 .ocean-stick-mark[data-dir="right"] {
-  right: 8px;
+  right: 10px;
   top: 50%;
   transform: translateY(-50%);
 }
@@ -195,18 +199,20 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 64px;
-  height: 64px;
-  margin: -32px 0 0 -32px;
+  width: 62px;
+  height: 62px;
+  margin: -31px 0 0 -31px;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #ffd35a;
-  border: 3px solid #153b80;
-  box-shadow: 0 3px 0 #153b80;
-  font-size: 24px;
+  background: linear-gradient(180deg, #ffe285 0%, #f5be3d 100%);
+  border: 2px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    0 6px 16px rgba(21, 59, 128, 0.24),
+    inset 0 2px 3px rgba(255, 255, 255, 0.72);
+  font-size: 22px;
   pointer-events: none;
-  transition: transform 90ms ease-out;
+  transition: transform 90ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
 .ocean-stick.is-active .ocean-stick-knob {
   transition: none;
@@ -794,10 +800,10 @@
     max(8px, var(--safe-bottom, env(safe-area-inset-bottom, 0px)))
     max(8px, var(--safe-left, env(safe-area-inset-left, 0px)));
 }
-@keyframes hub-shell-in {
+@keyframes hub-content-in {
   from {
     opacity: 0;
-    transform: translateY(6px) scale(0.97);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -805,51 +811,45 @@
   }
 }
 .hub-shell {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 78px minmax(0, 1fr);
-  gap: 8px;
-  animation: hub-shell-in 200ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1))
-    both;
-}
-@media (prefers-reduced-motion: reduce) {
-  .hub-shell {
-    animation: none;
-  }
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 10px;
 }
 .hub-rail {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 6px;
-  border-radius: 20px;
-  border: 1.5px solid rgba(255, 255, 255, 0.28);
-  background: rgba(21, 59, 128, 0.78);
+  gap: 4px;
+  padding: 6px 5px;
+  border-radius: 22px;
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
+  background: rgba(21, 59, 128, 0.9);
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
   box-shadow:
-    0 10px 28px rgba(10, 32, 74, 0.24),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    0 12px 30px rgba(10, 32, 74, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
   overflow-y: auto;
 }
 .hub-tab {
-  /* 56px when there is room, down to the 44px touch size on a short screen. */
   position: relative;
-  flex: 0 1 56px;
+  flex: 1 1 0;
+  max-height: 54px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 1px;
   min-height: 44px;
-  padding: 4px 2px;
+  padding: 3px 2px;
   border: 1px solid transparent;
   border-radius: 14px;
   background: transparent;
-  color: #e4f0ff;
+  color: #dcecff;
   font:
-    700 12px/1.1 "Be Vietnam Pro",
+    700 11px/1.1 "Be Vietnam Pro",
     sans-serif;
   cursor: pointer;
   transition:
@@ -859,15 +859,15 @@
 }
 .hub-tab-badge {
   position: absolute;
-  top: 3px;
-  right: 3px;
-  padding: 1px 5px;
+  top: 2px;
+  right: 2px;
+  padding: 1px 4px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.22);
   color: #fff;
-  font-size: 9px;
+  font-size: 8.5px;
   font-weight: 800;
-  line-height: 1.25;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
@@ -882,13 +882,13 @@
 }
 .hub-tab-dot {
   position: absolute;
-  top: 6px;
-  right: 8px;
+  top: 5px;
+  right: 7px;
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #ffd35a;
-  box-shadow: 0 0 0 2px rgba(21, 59, 128, 0.72);
+  background: #e97760;
+  box-shadow: 0 0 0 2px rgba(21, 59, 128, 0.85);
   pointer-events: none;
 }
 .hub-tab[aria-current="page"] .hub-tab-dot {
@@ -896,32 +896,58 @@
   box-shadow: 0 0 0 2px #ffd35a;
 }
 .hub-tab svg {
-  width: 24px;
-  height: 24px;
+  width: 21px;
+  height: 21px;
 }
 .hub-tab[aria-current="page"] {
   background: linear-gradient(180deg, #ffe07d 0%, #ffd35a 100%);
   color: #153b80;
-  border-color: rgba(255, 255, 255, 0.65);
+  border-color: rgba(255, 255, 255, 0.72);
   box-shadow:
-    0 4px 12px rgba(10, 32, 74, 0.24),
-    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    0 4px 12px rgba(10, 32, 74, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
   cursor: default;
 }
 .hub-tab:not([aria-current="page"]):hover {
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.16);
 }
 .hub-tab:not([aria-current="page"]):active {
-  background: rgba(255, 255, 255, 0.26);
-  transform: scale(0.97);
+  background: rgba(255, 255, 255, 0.24);
+  transform: scale(0.96);
 }
-.hub-tab.is-close {
-  margin-top: auto;
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.2);
+.hub-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 6;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid rgba(21, 59, 128, 0.14);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.88);
+  color: #153b80;
+  box-shadow:
+    0 4px 14px rgba(21, 59, 128, 0.16),
+    inset 0 1px 0 #fff;
+  cursor: pointer;
+  transition:
+    transform 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    background-color 140ms ease,
+    border-color 140ms ease;
 }
-.hub-tab.is-close:hover {
-  background: rgba(255, 255, 255, 0.22);
+.hub-close svg {
+  width: 20px;
+  height: 20px;
+}
+.hub-close:hover {
+  background: #fff;
+  border-color: rgba(21, 59, 128, 0.3);
+}
+.hub-close:active {
+  transform: scale(0.94);
 }
 .ocean-dialog .hub-tab:focus-visible {
   outline: 3px solid #fff;
@@ -935,15 +961,24 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  padding: 10px 12px;
-  border: 1.5px solid rgba(255, 255, 255, 0.9);
-  border-radius: 20px;
-  background: rgba(246, 251, 255, 0.88);
+  padding: 10px 14px;
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
+  border-radius: 22px;
+  background: rgba(244, 250, 255, 0.9);
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
   box-shadow:
-    0 12px 32px rgba(21, 59, 128, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    0 14px 36px rgba(21, 59, 128, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+.hub-page > * {
+  animation: hub-content-in 180ms
+    var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hub-page > * {
+    animation: none;
+  }
 }
 @supports not (
   (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
@@ -958,23 +993,31 @@
     background: #f6fbfff7;
   }
 }
-/* Portrait phones: the rail lies along the top and the tabs shrink to their icons and words. */
+/* Portrait phones: top row splits rail + dedicated close button so scrolling tabs never pass underneath it. */
 @media (max-aspect-ratio: 1/1) {
   .hub-shell {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 44px;
     grid-template-rows: auto minmax(0, 1fr);
+    align-items: center;
   }
   .hub-rail {
+    grid-column: 1;
+    grid-row: 1;
     flex-direction: row;
   }
   .hub-tab {
     flex: 1;
     min-width: 44px;
   }
-  .hub-tab.is-close {
-    margin-top: 0;
-    flex: none;
-    width: 64px;
+  .hub-close {
+    position: static;
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .hub-page {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    align-self: stretch;
   }
 }
 .fish-store-head {
@@ -983,18 +1026,30 @@
   align-items: center;
   gap: 10px;
   min-height: 44px;
+  padding-right: 52px;
+  padding-bottom: 8px;
+  margin-bottom: 6px;
+  border-bottom: 1.5px solid rgba(21, 59, 128, 0.08);
+}
+@media (max-aspect-ratio: 1/1) {
+  .fish-store-head {
+    padding-right: 0;
+  }
 }
 .fish-store-head h2 {
   margin: 0;
-  font-size: 24px;
-  line-height: 1;
+  font-size: 22px;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
 }
 .fish-store-head .fish-total {
   flex: 1;
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
+  color: #385b8d;
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 .fish-store-body {
   flex: 1;
@@ -1014,11 +1069,18 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding: 6px 4px 6px;
-  border: 2px solid #153b8030;
-  border-radius: 14px;
-  background: #fff;
+  gap: 3px;
+  padding: 7px 6px 7px;
+  border: 1.5px solid rgba(21, 59, 128, 0.14);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow:
+    0 4px 12px rgba(21, 59, 128, 0.08),
+    inset 0 1px 0 #fff;
+}
+.fish-cell:has(.rarity-3) {
+  border-color: rgba(233, 119, 96, 0.45);
+  background: linear-gradient(180deg, #fffaf8 0%, #fff 100%);
 }
 .fish-cell-name {
   font-size: 13px;
@@ -1028,16 +1090,18 @@
   position: absolute;
   right: -6px;
   top: -8px;
-  min-width: 30px;
+  min-width: 28px;
   height: 24px;
-  padding: 0 6px;
-  border: 2.5px solid #153b80;
-  border-radius: 12px;
-  background: #ffd35a;
+  padding: 0 7px;
+  border: 1.5px solid rgba(21, 59, 128, 0.22);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe07d 0%, #ffd35a 100%);
+  box-shadow: 0 2px 6px rgba(21, 59, 128, 0.16);
   font:
-    900 14px/19px "Baloo 2",
+    900 13px/21px "Baloo 2",
     sans-serif;
   text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 .fish-cell-record {
   font-size: 12px;
@@ -1053,14 +1117,19 @@
   width: 48px;
   min-height: 44px;
   padding: 0;
-  border: 2px solid #153b80;
+  border: 1.5px solid rgba(21, 59, 128, 0.2);
   border-radius: 12px;
-  background: #fff;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 2px 6px rgba(21, 59, 128, 0.08);
   color: #153b80;
   cursor: pointer;
+  transition:
+    transform 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    background-color 140ms ease;
 }
 .fish-release:active {
   background: #dceeff;
+  transform: scale(0.95);
 }
 .fish-empty {
   margin: 20px 0;
@@ -1098,15 +1167,22 @@
   }
 }
 .market-wallet {
-  flex: 1;
-  display: flex;
+  margin: 0 0 0 auto;
+  display: inline-flex;
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
-  margin: 0;
+  padding: 5px 14px;
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe07d 0%, #ffd35a 100%);
+  box-shadow:
+    0 4px 12px rgba(21, 59, 128, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
   font:
-    900 20px/1 "Baloo 2",
+    900 18px/1.1 "Baloo 2",
     sans-serif;
+  font-variant-numeric: tabular-nums;
   color: #153b80;
 }
 .market-coin {
@@ -1120,20 +1196,25 @@
   gap: 6px;
   min-width: 88px;
   min-height: 44px;
-  padding: 0 10px;
-  border: 2.5px solid #153b80;
-  border-radius: 12px;
-  background: #ffd35a;
-  box-shadow: 0 3px 0 #153b80;
+  padding: 0 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.68);
+  border-radius: 13px;
+  background: linear-gradient(180deg, #ffe07d 0%, #ffd35a 100%);
+  box-shadow:
+    0 4px 12px rgba(21, 59, 128, 0.16),
+    0 2px 0 rgba(21, 59, 128, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
   color: #153b80;
   font:
     900 16px/1 "Baloo 2",
     sans-serif;
   cursor: pointer;
+  transition:
+    transform 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    filter 140ms ease;
 }
 .fish-cell .market-sell:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 #153b80;
+  transform: translateY(1.5px) scale(0.98);
 }
 .market-foot {
   flex: none;
@@ -1235,29 +1316,41 @@
 .market-tabs {
   display: flex;
   flex: none;
+  gap: 3px;
   margin: 0 0 0 4px;
-  border: 2.5px solid #153b80;
-  border-radius: 14px;
-  overflow: hidden;
-  background: #fff;
+  padding: 3px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(21, 59, 128, 0.08);
 }
 .market-tab {
   min-height: 44px;
   min-width: 44px;
-  padding: 0 12px;
+  padding: 0 14px;
   border: 0;
-  background: #fff;
-  color: #153b80;
+  border-radius: 999px;
+  background: transparent;
+  color: #385b8d;
   font:
-    800 14px/1 "Be Vietnam Pro",
+    800 13px/1 "Be Vietnam Pro",
     sans-serif;
   white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
-.market-tab + .market-tab {
-  border-left: 2.5px solid #153b80;
+.market-tab:hover:not([aria-pressed="true"]) {
+  color: #153b80;
+  background: rgba(255, 255, 255, 0.55);
 }
 .market-tab[aria-pressed="true"] {
-  background: #ffd35a;
+  background: #fff;
+  color: #153b80;
+  box-shadow:
+    0 2px 8px rgba(21, 59, 128, 0.14),
+    inset 0 1px 0 #fff;
   cursor: default;
 }
 .ocean-dialog .market-tab:focus-visible {
@@ -1282,12 +1375,12 @@
 }
 .upgrade-row {
   display: grid;
-  grid-template-columns: 62px minmax(0, 1fr);
+  grid-template-columns: 60px minmax(0, 1fr);
   gap: 8px;
-  padding: 6px;
-  border: 2px solid #153b8030;
-  border-radius: 16px;
-  background: var(--shop-row);
+  padding: 7px;
+  border: 1.5px solid rgba(21, 59, 128, 0.1);
+  border-radius: 18px;
+  background: rgba(220, 238, 255, 0.45);
 }
 .upgrade-row-head {
   display: flex;
@@ -1311,22 +1404,62 @@
 .upgrade-tiers {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  gap: 8px;
 }
 .upgrade-card {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   min-width: 0;
-  padding: 5px;
-  border: 2px solid #153b8040;
-  border-radius: 12px;
-  background: #fff;
+  padding: 6px;
+  border: 1.5px solid rgba(21, 59, 128, 0.14);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow:
+    0 5px 14px rgba(21, 59, 128, 0.08),
+    inset 0 1px 0 #fff;
 }
 .upgrade-top {
   position: relative;
-  min-height: 54px;
+  min-height: 58px;
+  padding: 4px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #e5f3ff 0%, #f4faff 100%);
+}
+.upgrade-ribbon {
+  position: absolute;
+  top: -7px;
+  left: 6px;
+  min-width: 20px;
+  height: 24px;
+  padding: 2px 5px 0;
+  border-radius: 4px 4px 2px 2px;
+  background: #e97760;
+  color: #fff;
+  font:
+    800 12px/18px "Baloo 2",
+    sans-serif;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(233, 119, 96, 0.35);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+}
+.upgrade-card.is-locked .upgrade-ribbon {
+  background: #9bb1cc;
+  box-shadow: none;
+}
+.upgrade-name {
+  font:
+    800 13px/1.15 "Baloo 2",
+    sans-serif;
+  color: #153b80;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.upgrade-card.is-locked .upgrade-name {
+  color: #6b84a6;
 }
 .upgrade-icon {
   display: flex;
@@ -1348,12 +1481,12 @@
 }
 .upgrade-pips {
   position: absolute;
-  top: 2px;
-  left: 2px;
+  top: 4px;
+  right: 4px;
   display: flex;
   gap: 3px;
   font:
-    800 12px/1 "Be Vietnam Pro",
+    800 11px/1 "Be Vietnam Pro",
     sans-serif;
   color: #385b8d;
 }
@@ -1481,22 +1614,29 @@
 }
 .upgrade-buy,
 .upgrade-use {
-  border: 2.5px solid #153b80;
-  box-shadow: 0 3px 0 #153b80;
+  border: 1.5px solid rgba(21, 59, 128, 0.18);
+  box-shadow: 0 3px 8px rgba(21, 59, 128, 0.1);
+  transition:
+    transform 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    filter 140ms ease;
 }
 .upgrade-buy {
-  background: #ffd35a;
+  border-color: rgba(255, 255, 255, 0.68);
+  background: linear-gradient(180deg, #ffe07d 0%, #ffd35a 100%);
+  box-shadow:
+    0 4px 12px rgba(21, 59, 128, 0.16),
+    0 2px 0 rgba(21, 59, 128, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
 }
 .upgrade-use {
-  background: #fff;
+  background: rgba(255, 255, 255, 0.96);
   font:
     800 12px/1 "Be Vietnam Pro",
     sans-serif;
 }
 .upgrade-buy:active,
 .upgrade-use:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 #153b80;
+  transform: translateY(1.5px) scale(0.98);
 }
 .upgrade-have {
   font:
@@ -1516,13 +1656,14 @@
   color: var(--shop-own);
 }
 .upgrade-card.is-using {
-  border: 3px solid var(--shop-own);
-  padding: 4px;
+  border: 2px solid var(--shop-own);
+  padding: 5.5px;
   background: var(--shop-own-tint);
+  box-shadow: 0 6px 16px rgba(28, 122, 58, 0.15);
 }
 .upgrade-use[aria-pressed="true"],
 .is-using .upgrade-have {
-  border: 2.5px solid var(--shop-own);
+  border: 1.5px solid var(--shop-own);
   background: var(--shop-own);
   box-shadow: none;
   color: #fff;
@@ -1533,8 +1674,8 @@
 }
 /* The next tier and affordable: the card is raised, with an arrow up on the yellow. */
 .upgrade-card.is-next {
-  border-color: #153b80;
-  box-shadow: 0 3px 0 #153b80;
+  border-color: rgba(21, 59, 128, 0.42);
+  box-shadow: 0 8px 20px rgba(21, 59, 128, 0.15);
 }
 .upgrade-card.is-next .upgrade-mark {
   border-radius: 50%;
@@ -2229,23 +2370,27 @@ dialog.account-screen :is(input, textarea) {
   -webkit-user-drag: none;
 }
 
-/* Variant A: glass icon buttons. The fishing button is the one solid, yellow control. */
+/* Coastal Adventure HUD glass pills & live capacity meter. */
 .ocean-hud .ocean-glass {
+  position: relative;
   min-height: 48px;
   color: #153b80;
-  background: #ffffff4d;
-  -webkit-backdrop-filter: blur(10px) saturate(1.3);
-  backdrop-filter: blur(10px) saturate(1.3);
-  border: 1.5px solid #ffffffb3;
-  box-shadow: 0 2px 10px #153b8040;
-  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.84);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 6px 18px rgba(21, 59, 128, 0.18),
+    inset 0 1px 0 #fff;
+  border-radius: 999px;
   padding: 6px 14px;
-  gap: 6px;
+  gap: 8px;
 }
 .ocean-hud .ocean-glass strong {
   font:
-    800 17px "Baloo 2",
+    800 17px/1 "Baloo 2",
     sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 .ocean-hud .ocean-glass.ocean-round {
   width: 48px;
@@ -2253,8 +2398,50 @@ dialog.account-screen :is(input, textarea) {
   border-radius: 50%;
 }
 .ocean-hud .ocean-glass.is-pressed {
-  background: #ffffff80;
-  transform: scale(0.96);
+  background: #fff;
+  transform: scale(0.95);
+}
+.ocean-catch-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+.ocean-catch-bar {
+  display: block;
+  width: 34px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(21, 59, 128, 0.14);
+  overflow: hidden;
+}
+.ocean-catch-bar i {
+  display: block;
+  height: 100%;
+  width: calc(var(--fill, 0) * 100%);
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffd35a 0%, #f5a623 100%);
+  transition: width 220ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+.ocean-catch-pill.is-full .ocean-catch-bar i {
+  background: #e97760;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ocean-catch-bar i {
+    transition: none;
+  }
+}
+.ocean-market::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #e97760;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgba(233, 119, 96, 0.45);
 }
 @supports not (
   (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
@@ -2307,27 +2494,26 @@ dialog.account-screen :is(input, textarea) {
   z-index: 2;
   top: 12px;
   right: 16px;
-  width: 156px;
-  height: 156px;
-  border-radius: 20px;
-  border: 2.5px solid #ffffffd9;
+  width: 136px;
+  height: 136px;
+  border-radius: 50%;
+  border: 4px solid rgba(255, 255, 255, 0.94);
   box-shadow:
-    0 0 0 2px #153b80,
-    0 4px 14px #153b8055;
+    0 8px 24px rgba(21, 59, 128, 0.24),
+    0 0 0 1.5px rgba(21, 59, 128, 0.16);
   background: #8fd0ec;
   pointer-events: none;
 }
 @media (max-height: 420px) {
   .ocean-minimap {
-    width: 136px;
-    height: 136px;
-    border-radius: 18px;
+    width: 122px;
+    height: 122px;
   }
 }
 @media (orientation: portrait) {
   .ocean-minimap {
-    width: 140px;
-    height: 140px;
+    width: 128px;
+    height: 128px;
   }
 }
 
@@ -2595,10 +2781,10 @@ dialog.ocean-map::backdrop {
 }
 .crew-you {
   padding: 2px 10px;
-  border: 2px solid #153b80;
+  border: 1.5px solid rgba(21, 59, 128, 0.2);
   border-radius: 999px;
-  background: #ffd35a;
-  font-size: 13px;
+  background: linear-gradient(180deg, #ffe07d 0%, #ffd35a 100%);
+  font-size: 12px;
   font-weight: 800;
 }
 .crew-far {
@@ -2607,22 +2793,20 @@ dialog.ocean-map::backdrop {
   color: #385b8d;
 }
 
-/* The Xếp hạng page (src/app/rank-ui.ts): two boards behind a pair of tabs, one numbered row for
-   each player (the player's own row is yellow, like the crew list), and a foot line with the
-   player's place when it is below the 20 shown. */
+/* The Xếp hạng page (src/app/rank-ui.ts): unified segmented pills + Top 3 Gold/Silver/Bronze podium. */
 .is-rank .fish-store-head {
   flex-wrap: wrap;
-  row-gap: 4px;
+  row-gap: 6px;
 }
 .is-rank .fish-store-head h2 {
   flex: 1;
 }
 .rank-tabs {
   display: flex;
-  gap: 4px;
+  gap: 3px;
   padding: 3px;
   border-radius: 999px;
-  background: #153b8018;
+  background: rgba(21, 59, 128, 0.08);
 }
 .rank-tab {
   min-height: 44px;
@@ -2630,18 +2814,29 @@ dialog.ocean-map::backdrop {
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: #153b80;
+  color: #385b8d;
   font:
-    800 14px/1.1 "Be Vietnam Pro",
+    800 13px/1.1 "Be Vietnam Pro",
     sans-serif;
   cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+.rank-tab:hover:not([aria-selected="true"]) {
+  color: #153b80;
+  background: rgba(255, 255, 255, 0.55);
 }
 .rank-tab[aria-selected="true"] {
-  background: #ffd35a;
-  box-shadow: 0 0 0 2.5px #153b80 inset;
+  background: #fff;
+  color: #153b80;
+  box-shadow:
+    0 2px 8px rgba(21, 59, 128, 0.14),
+    inset 0 1px 0 #fff;
 }
 .rank-periods {
-  margin-right: 6px;
+  margin-right: 4px;
 }
 .rank-week-note {
   margin: 0 2px 6px;
@@ -2656,23 +2851,39 @@ dialog.ocean-map::backdrop {
   padding: 4px 2px;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
-  gap: 6px 10px;
+  gap: 8px 10px;
   align-content: start;
 }
 .rank-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 4px 8px;
-  border: 2px solid #153b8030;
-  border-radius: 14px;
-  background: #fff;
+  gap: 10px;
+  min-height: 50px;
+  padding: 6px 10px;
+  border: 1.5px solid rgba(21, 59, 128, 0.14);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow:
+    0 3px 10px rgba(21, 59, 128, 0.07),
+    inset 0 1px 0 #fff;
   line-height: 1.2 !important;
 }
+.rank-row:has([data-rank="1"]) {
+  border-color: rgba(233, 165, 47, 0.65);
+  background: linear-gradient(180deg, #fffbe8 0%, #fff 100%);
+  box-shadow: 0 5px 16px rgba(233, 165, 47, 0.16);
+}
+.rank-row:has([data-rank="2"]) {
+  border-color: rgba(126, 155, 194, 0.55);
+  background: linear-gradient(180deg, #f5f9ff 0%, #fff 100%);
+}
+.rank-row:has([data-rank="3"]) {
+  border-color: rgba(212, 134, 88, 0.52);
+  background: linear-gradient(180deg, #fff6f0 0%, #fff 100%);
+}
 .rank-row.is-you {
-  background: #fff6d6;
-  border-color: #ffd35a;
+  background: #fff8dc;
+  border-color: #f0b835;
 }
 .rank-badge {
   flex: none;
@@ -2682,15 +2893,26 @@ dialog.ocean-map::backdrop {
   height: 34px;
   padding: 0 4px;
   box-sizing: border-box;
-  border: 2.5px solid #153b80;
+  border: 1.5px solid rgba(21, 59, 128, 0.18);
   border-radius: 50%;
   background: #e9f3ff;
   font:
     900 15px/1 "Baloo 2",
     sans-serif;
+  font-variant-numeric: tabular-nums;
 }
-.rank-badge.is-podium {
-  background: #ffd35a;
+.rank-badge[data-rank="1"] {
+  border-color: rgba(181, 118, 12, 0.4);
+  background: linear-gradient(180deg, #ffe582 0%, #f5be35 100%);
+  box-shadow: 0 3px 8px rgba(233, 165, 47, 0.35);
+}
+.rank-badge[data-rank="2"] {
+  border-color: rgba(94, 122, 160, 0.4);
+  background: linear-gradient(180deg, #f0f6fc 0%, #c8d8eb 100%);
+}
+.rank-badge[data-rank="3"] {
+  border-color: rgba(168, 92, 52, 0.4);
+  background: linear-gradient(180deg, #f7c7a3 0%, #df9466 100%);
 }
 .rank-info {
   flex: 1;
@@ -2714,6 +2936,7 @@ dialog.ocean-map::backdrop {
   flex: none;
   font-size: 14px;
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
   color: #153b80;
 }
 .rank-foot {
@@ -2722,11 +2945,12 @@ dialog.ocean-map::backdrop {
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  margin-top: 4px;
-  padding: 4px 10px;
-  border: 2px solid #ffd35a;
+  margin-top: 6px;
+  padding: 6px 12px;
+  border: 1.5px solid rgba(233, 165, 47, 0.65);
   border-radius: 14px;
-  background: #fff6d6;
+  background: linear-gradient(180deg, #fff9e3 0%, #fff2c2 100%);
+  box-shadow: 0 3px 10px rgba(233, 165, 47, 0.14);
   font-size: 14px;
   font-weight: 800;
 }
@@ -2755,16 +2979,20 @@ dialog.ocean-map::backdrop {
   display: grid;
   grid-template-columns: 56px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
-  min-height: 72px;
-  padding: 6px 8px;
-  border: 2px solid #153b8030;
-  border-radius: 14px;
-  background: #fff;
+  gap: 10px;
+  min-height: 74px;
+  padding: 8px 10px;
+  border: 1.5px solid rgba(21, 59, 128, 0.14);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow:
+    0 4px 12px rgba(21, 59, 128, 0.08),
+    inset 0 1px 0 #fff;
 }
 .quest-card.is-ready {
-  border-color: #ffd35a;
-  background: #fff6d6;
+  border-color: rgba(233, 165, 47, 0.72);
+  background: linear-gradient(180deg, #fffbe8 0%, #fff 100%);
+  box-shadow: 0 5px 16px rgba(233, 165, 47, 0.16);
 }
 .quest-card.is-claimed {
   opacity: 0.7;
@@ -2806,16 +3034,17 @@ dialog.ocean-map::backdrop {
   color: #385b8d;
 }
 .quest-bar {
-  height: 10px;
-  border: 2px solid #153b80;
-  border-radius: 6px;
-  background: #e9f3ff;
+  height: 9px;
+  border: 1.5px solid rgba(21, 59, 128, 0.18);
+  border-radius: 999px;
+  background: rgba(21, 59, 128, 0.08);
   overflow: hidden;
 }
 .quest-bar i {
   display: block;
   height: 100%;
-  background: #ffd35a;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffd35a 0%, #f5b324 100%);
 }
 .quest-reward {
   display: flex;
@@ -2871,13 +3100,15 @@ dialog.ocean-map::backdrop {
 /* The Sổ page (src/app/book-ui.ts): the sea now and the hot spots above a grid of the ten species. */
 .book-progress {
   margin-left: auto;
-  padding: 2px 9px;
-  border: 2.5px solid #153b80;
-  border-radius: 13px;
-  background: #ffd35a;
+  padding: 4px 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe07d 0%, #ffd35a 100%);
+  box-shadow: 0 3px 8px rgba(21, 59, 128, 0.14);
   font:
-    700 13px/1.5 "Be Vietnam Pro",
+    800 13px/1.3 "Be Vietnam Pro",
     sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 .book-top {
   display: grid;
@@ -2894,10 +3125,13 @@ dialog.ocean-map::backdrop {
   display: grid;
   gap: 3px;
   align-content: start;
-  padding: 7px 10px;
-  border: 2px solid #153b8030;
-  border-radius: 14px;
-  background: #fff;
+  padding: 8px 12px;
+  border: 1.5px solid rgba(21, 59, 128, 0.14);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow:
+    0 3px 10px rgba(21, 59, 128, 0.07),
+    inset 0 1px 0 #fff;
 }
 .book-sea strong {
   color: #153b80;
@@ -2960,10 +3194,13 @@ dialog.ocean-map::backdrop {
   gap: 12px;
   align-items: center;
   margin: 2px;
-  padding: 9px 12px;
-  border: 2px solid #153b8030;
-  border-radius: 14px;
-  background: #fff;
+  padding: 10px 14px;
+  border: 1.5px solid rgba(21, 59, 128, 0.14);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow:
+    0 4px 12px rgba(21, 59, 128, 0.08),
+    inset 0 1px 0 #fff;
 }
 .book-event-ring {
   width: 68px;
@@ -3005,10 +3242,11 @@ dialog.ocean-map::backdrop {
   align-items: baseline;
   gap: 2px 10px;
   margin: 0 2px 8px;
-  padding: 6px 10px;
-  border: 2px solid #153b8030;
-  border-radius: 12px;
-  background: #fff;
+  padding: 7px 12px;
+  border: 1.5px solid rgba(21, 59, 128, 0.14);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 2px 8px rgba(21, 59, 128, 0.06);
   color: #385b8d;
   font:
     700 12px/1.25 "Be Vietnam Pro",
@@ -3068,29 +3306,34 @@ dialog.ocean-map::backdrop {
   flex: 1;
 }
 .settings-leave {
-  background: #fff;
-  border: 3px solid #153b80;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1.5px solid rgba(21, 59, 128, 0.2);
   border-radius: 14px;
-  box-shadow: 0 3px 0 #153b80;
+  box-shadow: 0 3px 10px rgba(21, 59, 128, 0.1);
   color: #153b80;
   font:
     800 16px/1 "Baloo 2",
     sans-serif;
   padding: 6px 20px;
   cursor: pointer;
+  transition:
+    transform 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    background-color 140ms ease;
 }
 .settings-leave:active {
-  transform: translateY(2px);
-  box-shadow: 0 2px 0 #153b80;
+  transform: translateY(1.5px) scale(0.98);
 }
 
 /* Settings: which version runs, and a button to look for a newer one. */
 .update-card {
   align-self: start;
-  padding: 8px 10px;
-  border: 2px solid #153b8030;
-  border-radius: 14px;
-  background: #fff;
+  padding: 10px 12px;
+  border: 1.5px solid rgba(21, 59, 128, 0.14);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow:
+    0 3px 10px rgba(21, 59, 128, 0.07),
+    inset 0 1px 0 #fff;
 }
 .update-version {
   font-family: ui-monospace, monospace;
@@ -3106,23 +3349,30 @@ dialog.ocean-map::backdrop {
 .settings-update {
   width: 100%;
   min-height: 44px;
-  background: #fff;
-  border: 3px solid #153b80;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1.5px solid rgba(21, 59, 128, 0.2);
   border-radius: 14px;
-  box-shadow: 0 3px 0 #153b80;
+  box-shadow: 0 3px 10px rgba(21, 59, 128, 0.1);
   color: #153b80;
   font:
     800 16px/1 "Baloo 2",
     sans-serif;
   padding: 6px 14px;
   cursor: pointer;
+  transition:
+    transform 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    background-color 140ms ease;
 }
 .settings-update.is-ready {
-  background: #ffd35a;
+  border-color: rgba(255, 255, 255, 0.68);
+  background: linear-gradient(180deg, #ffe07d 0%, #ffd35a 100%);
+  box-shadow:
+    0 4px 12px rgba(21, 59, 128, 0.16),
+    0 2px 0 rgba(21, 59, 128, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
 }
 .settings-update:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: 0 2px 0 #153b80;
+  transform: translateY(1.5px) scale(0.98);
 }
 .settings-update:disabled {
   opacity: 0.6;
@@ -3140,22 +3390,29 @@ dialog.ocean-map::backdrop {
   min-height: 44px;
   padding: 4px 2px;
   white-space: nowrap;
-  background: #fff;
-  border: 3px solid #153b80;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1.5px solid rgba(21, 59, 128, 0.18);
   border-radius: 12px;
-  box-shadow: 0 3px 0 #153b80;
+  box-shadow: 0 2px 6px rgba(21, 59, 128, 0.08);
   color: #153b80;
   font:
     800 13px/1 "Baloo 2",
     sans-serif;
   cursor: pointer;
+  transition:
+    transform 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    background-color 140ms ease;
 }
 .weather-chip[aria-pressed="true"] {
-  background: #ffd35a;
+  border-color: rgba(255, 255, 255, 0.68);
+  background: linear-gradient(180deg, #ffe07d 0%, #ffd35a 100%);
+  box-shadow:
+    0 3px 10px rgba(21, 59, 128, 0.15),
+    0 1.5px 0 rgba(21, 59, 128, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
 }
 .weather-chip:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 #153b80;
+  transform: translateY(1.5px) scale(0.97);
 }
 .weather-chip.is-reset {
   width: 100%;
