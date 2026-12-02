@@ -1,6 +1,6 @@
 ---
 title: Game Coastal Adventure — Full Sea HUD & In-Game Hub Redesign (Phases 1–4)
-state: user-approved
+state: published
 opened: 2026-12-02
 owner: lead
 agents: research (read-only reviewer)
@@ -87,5 +87,5 @@ Read-only review by `research` subagent (`03047075`) — 1 blocker + 3 minor fin
 ## Approval and publication
 
 - User approval: visual & deploy approved 2026-12-02 ("oke").
-- Commits: pending
-- Deploys checked: pending
+- Commits: `f7e15ab`
+- Deploys checked: verified live on `https://web-g-3d.vercel.app` (2026-12-02, entry bundle `assets/index-QH9MKUC8.js` + `assets/index-pEmMvSPk.css`).

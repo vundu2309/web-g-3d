@@ -1,6 +1,6 @@
 ---
 title: Phase 2 — Coastal fishing-village landmarks, watchtowers, and island night lights
-state: user-approved
+state: published
 opened: 2026-12-01
 owner: lead
 agents: research (read-only reviewer)
@@ -92,5 +92,5 @@ Read-only review by `research` subagent (2 blockers + 5 minor — all fixed):
 ## Approval and publication
 
 - User approval: Phase 2 visual & deploy approved 2026-12-02 ("oke đó").
-- Commits: pending
-- Deploys checked: pending
+- Commits: `72d7775`
+- Deploys checked: verified live on `https://web-g-3d.vercel.app` (2026-12-02, superseded by `f7e15ab` / `assets/index-pEmMvSPk.css`).

@@ -1,6 +1,6 @@
 ---
 title: Hub & Auth UI Polish (Frosted Glass Coastal)
-state: user-approved
+state: published
 opened: 2026-12-02
 owner: lead
 agents: research (read-only reviewer)
@@ -82,5 +82,5 @@ Read-only review by `research` subagent (`f17d3096`) — 2 blockers + 6 minor fi
 ## Approval and publication
 
 - User approval: visual & deploy approved 2026-12-02 ("oke đó").
-- Commits: pending
-- Deploys checked: pending
+- Commits: `3732984`
+- Deploys checked: verified live on `https://web-g-3d.vercel.app` (2026-12-02, `assets/index-8vXjyXMA.css` -> `assets/index-pEmMvSPk.css`).
