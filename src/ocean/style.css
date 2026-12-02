@@ -794,12 +794,29 @@
     max(8px, var(--safe-bottom, env(safe-area-inset-bottom, 0px)))
     max(8px, var(--safe-left, env(safe-area-inset-left, 0px)));
 }
+@keyframes hub-shell-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 .hub-shell {
   flex: 1;
   min-height: 0;
   display: grid;
   grid-template-columns: 78px minmax(0, 1fr);
   gap: 8px;
+  animation: hub-shell-in 200ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1))
+    both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hub-shell {
+    animation: none;
+  }
 }
 .hub-rail {
   display: flex;
@@ -837,8 +854,8 @@
   cursor: pointer;
   transition:
     background-color 140ms ease,
-    transform 120ms ease,
-    box-shadow 140ms ease;
+    transform 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    box-shadow 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
 .hub-tab-badge {
   position: absolute;
@@ -1782,9 +1799,9 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.92);
   cursor: pointer;
   transition:
-    transform 120ms ease,
+    transform 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
     background-color 140ms ease,
-    box-shadow 140ms ease;
+    box-shadow 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
 /* display on the round button would otherwise win over the hidden attribute. */
 .hub-round[hidden] {
@@ -1864,9 +1881,9 @@
   cursor: pointer;
   text-align: left;
   transition:
-    transform 120ms ease,
+    transform 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
     filter 140ms ease,
-    box-shadow 140ms ease;
+    box-shadow 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
 .hub-cta:hover:not(:disabled) {
   filter: brightness(1.03);

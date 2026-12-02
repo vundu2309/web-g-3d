@@ -8,6 +8,14 @@ import {
   resetPassword,
 } from "../platform/account";
 import type { PlayerAccount as User } from "../platform/account";
+
+const ICON_CLOSE =
+  '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+const ICON_EYE =
+  '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+const ICON_EYE_OFF =
+  '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3l18 18"/><path d="M10.6 10.6a2.5 2.5 0 0 0 3.5 3.5"/><path d="M9.9 5.2A10.4 10.4 0 0 1 12 5c6.2 0 10 7 10 7a16.8 16.8 0 0 1-3.3 4.2"/><path d="M6.3 6.3A16.5 16.5 0 0 0 2 12s3.8 7 10 7a9.7 9.7 0 0 0 4.2-.9"/></svg>';
+
 async function openAccount(signal?: AbortSignal): Promise<User | null> {
   const user = await currentPlayer();
   if (user) return user;
@@ -29,7 +37,7 @@ async function openAccount(signal?: AbortSignal): Promise<User | null> {
       resolve(user);
     }
     function renderConfirm() {
-      dialog.innerHTML = `<div class="account-card"><div class="account-heading"><h1 id="account-title">Kiểm tra email của bạn</h1><button type="button" class="text-button account-close" data-auth="close" aria-label="Đóng">Đóng</button></div><p id="account-intro" class="account-intro" data-confirm-text></p><ol class="confirm-steps"><li>Mở email vừa gửi (xem cả mục Spam).</li><li>Bấm liên kết xác nhận trong email.</li><li>Quay lại đây và bấm nút bên dưới.</li></ol><p class="form-error" role="alert" hidden></p><p class="auth-status" role="status"></p><button class="button primary" type="button" data-auth="confirmed">Tôi đã xác nhận, đăng nhập</button><div class="account-links"><button class="text-button" type="button" data-auth="resend">Gửi lại email</button><button class="text-button" type="button" data-auth="back">Đổi email</button></div></div>`;
+      dialog.innerHTML = `<div class="account-card"><div class="account-heading"><h1 id="account-title">Kiểm tra email của bạn</h1><button type="button" class="account-close" data-auth="close" aria-label="Đóng">${ICON_CLOSE}</button></div><p id="account-intro" class="account-intro" data-confirm-text></p><ol class="confirm-steps"><li>Mở email vừa gửi (xem cả mục Spam).</li><li>Bấm liên kết xác nhận trong email.</li><li>Quay lại đây và bấm nút bên dưới.</li></ol><p class="form-error" role="alert" hidden></p><p class="auth-status" role="status"></p><button class="button primary" type="button" data-auth="confirmed">Tôi đã xác nhận, đăng nhập</button><div class="account-links"><button class="account-link" type="button" data-auth="resend">Gửi lại email</button><button class="account-link" type="button" data-auth="back">Đổi email</button></div></div>`;
       // The address is user input: set it as text, never as markup.
       dialog.querySelector("[data-confirm-text]")!.textContent =
         `Đã tạo tài khoản. Chúng tôi vừa gửi liên kết xác nhận tới ${waiting?.email ?? "email của bạn"}.`;
@@ -67,7 +75,25 @@ async function openAccount(signal?: AbortSignal): Promise<User | null> {
           : mode === "register"
             ? "Tạo tài khoản"
             : "Quên mật khẩu";
-      dialog.innerHTML = `<div class="account-card"><div class="account-heading"><h1 id="account-title">${title}</h1><button type="button" class="text-button account-close" data-auth="close" aria-label="Đóng">Đóng</button></div><p id="account-intro" class="account-intro">Tài khoản của bạn, cùng chơi ở mọi thiết bị.</p><form id="account-form">${mode === "register" ? '<label for="account-name">Tên người chơi</label><input id="account-name" name="displayName" maxlength="24" autocomplete="nickname" required />' : ""}<label for="account-email">Email</label><input id="account-email" name="email" type="email" autocomplete="email" required />${mode !== "reset" ? `<label for="account-password">Mật khẩu</label><div class="password-field"><input id="account-password" name="password" type="password" autocomplete="${mode === "register" ? "new-password" : "current-password"}" ${mode === "register" ? 'minlength="6"' : ""} required /><button class="text-button" type="button" data-auth="show" aria-pressed="false" aria-label="Hiện mật khẩu">Hiện</button></div>${mode === "register" ? '<p class="field-hint">Ít nhất 6 ký tự. Không dùng lại mật khẩu của dịch vụ khác.</p>' : ""}` : '<p class="field-hint">Nhập email để nhận hướng dẫn đặt lại mật khẩu.</p>'}<p class="form-error" role="alert" hidden></p><p class="auth-status" role="status"></p><button class="button primary" type="submit">${mode === "reset" ? "Gửi hướng dẫn" : title}</button></form><div class="account-links"><button class="text-button" data-auth="switch">${mode === "login" ? "Chưa có tài khoản? Đăng ký" : "Đã có tài khoản? Đăng nhập"}</button>${mode === "login" ? '<button class="text-button" data-auth="reset">Quên mật khẩu?</button>' : ""}</div></div>`;
+      const tabs =
+        mode === "reset"
+          ? ""
+          : `<div class="account-tabs" role="group" aria-label="Chế độ tài khoản"><button type="button" class="account-tab" data-auth="mode-login" aria-pressed="${mode === "login"}">Đăng nhập</button><button type="button" class="account-tab" data-auth="mode-register" aria-pressed="${mode === "register"}">Đăng ký</button></div>`;
+      const identityFields =
+        mode === "register"
+          ? `<div class="form-row-2"><div class="form-field"><label for="account-name">Tên người chơi</label><input id="account-name" name="displayName" maxlength="24" autocomplete="nickname" placeholder="Thuyền trưởng…" required /></div><div class="form-field"><label for="account-email">Email</label><input id="account-email" name="email" type="email" autocomplete="email" placeholder="ten@email.com" required /></div></div>`
+          : `<div class="form-field"><label for="account-email">Email</label><input id="account-email" name="email" type="email" autocomplete="email" placeholder="ten@email.com" required /></div>`;
+      const passwordBlock =
+        mode !== "reset"
+          ? `<div class="form-field"><div class="field-label-row"><label for="account-password">Mật khẩu</label>${mode === "login" ? '<button class="account-link is-inline" type="button" data-auth="reset">Quên mật khẩu?</button>' : ""}</div><div class="password-field"><input id="account-password" name="password" type="password" autocomplete="${mode === "register" ? "new-password" : "current-password"}" placeholder="••••••••" ${mode === "register" ? 'minlength="6"' : ""} required /><button class="password-toggle" type="button" data-auth="show" aria-pressed="false" aria-label="Hiện mật khẩu">${ICON_EYE}</button></div>${mode === "register" ? '<p class="field-hint">Ít nhất 6 ký tự. Không dùng lại mật khẩu của dịch vụ khác.</p>' : ""}</div>`
+          : '<p class="field-hint">Nhập email để nhận hướng dẫn đặt lại mật khẩu.</p>';
+      const footerSwitch =
+        mode === "login"
+          ? '<button class="account-link" type="button" data-auth="switch">Chưa có tài khoản? <strong>Đăng ký</strong></button>'
+          : mode === "register"
+            ? '<button class="account-link" type="button" data-auth="switch">Đã có tài khoản? <strong>Đăng nhập</strong></button>'
+            : '<button class="account-link" type="button" data-auth="mode-login">Quay lại <strong>Đăng nhập</strong></button>';
+      dialog.innerHTML = `<div class="account-card is-${mode}"><div class="account-heading"><div class="account-title-group"><h1 id="account-title">${title}</h1><p id="account-intro" class="account-intro">Tài khoản của bạn, cùng chơi ở mọi thiết bị.</p></div>${tabs}<button type="button" class="account-close" data-auth="close" aria-label="Đóng">${ICON_CLOSE}</button></div><form id="account-form">${identityFields}${passwordBlock}<p class="form-error" role="alert" hidden></p><p class="auth-status" role="status"></p><button class="button primary" type="submit">${mode === "reset" ? "Gửi hướng dẫn" : title}</button></form><div class="account-links">${footerSwitch}</div></div>`;
       dialog.querySelector<HTMLInputElement>("input")?.focus();
     }
     dialog.addEventListener(
@@ -88,6 +114,14 @@ async function openAccount(signal?: AbortSignal): Promise<User | null> {
         if (action === "close") close(null);
         if (action === "switch") {
           mode = mode === "login" ? "register" : "login";
+          render();
+        }
+        if (action === "mode-login" && mode !== "login") {
+          mode = "login";
+          render();
+        }
+        if (action === "mode-register" && mode !== "register") {
+          mode = "register";
           render();
         }
         if (action === "reset") {
@@ -120,7 +154,7 @@ async function openAccount(signal?: AbortSignal): Promise<User | null> {
           input.type = show ? "text" : "password";
           const button =
             dialog.querySelector<HTMLButtonElement>('[data-auth="show"]')!;
-          button.textContent = show ? "Ẩn" : "Hiện";
+          button.innerHTML = show ? ICON_EYE_OFF : ICON_EYE;
           button.setAttribute("aria-pressed", String(show));
           button.setAttribute(
             "aria-label",
