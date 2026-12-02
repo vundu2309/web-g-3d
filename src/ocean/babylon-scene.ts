@@ -2,11 +2,13 @@ import { topGroups } from "./perf-meter.ts";
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { Scene } from "@babylonjs/core/scene";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
-import { Color4 } from "@babylonjs/core/Maths/math.color";
+import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Viewport } from "@babylonjs/core/Maths/math.viewport";
 import { Axis } from "@babylonjs/core/Maths/math.axis";
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
+import type { InstancedMesh } from "@babylonjs/core/Meshes/instancedMesh";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import "@babylonjs/core/Meshes/instancedMesh";
@@ -80,8 +82,9 @@ import { paintPalette } from "./palette.ts";
 import { baitTierIndex } from "./bait-view.ts";
 import { rodPlan, rodTierIndex } from "./rod-plan.ts";
 import { RodVisual } from "./rod-visual.ts";
+import { beaconLevel } from "./atmosphere.ts";
 import { FOG_DENSITY, HORIZON } from "./sea-style.ts";
-import { stepAtmosphere } from "./sea-atmosphere.ts";
+import { SEA, stepAtmosphere } from "./sea-atmosphere.ts";
 import { createRain, type Rain } from "./rain.ts";
 import {
   createBeacon,
@@ -250,6 +253,25 @@ export class OceanScene {
     cz: number;
     posts: { x: number; y: number; z: number; halo: LampHalo }[];
   }[];
+  /** Warm night halos on island boardwalk lanterns, beach campfires, and summit watchtowers. */
+  private readonly islandLamps: {
+    x: number;
+    y: number;
+    z: number;
+    kind: "pier" | "fire" | "tower";
+    halo: LampHalo;
+  }[] = [];
+  /** Emissive interior window & doorway meshes for coastal cottages (lit at night). */
+  private readonly windowGlows: { mesh: Mesh; mat: StandardMaterial }[] = [];
+  /** Emissive interior doorway & window instances for Blender stilt huts (lit at night). */
+  private readonly hutGlowMeshes: InstancedMesh[] = [];
+  private hutGlowMat: StandardMaterial | undefined;
+  private readonly windowTint = new Color3(1, 0.8, 0.38);
+  private readonly hutWindowTint = new Color3(1, 0.78, 0.36);
+  /** Warm night point light illuminating the nearest coastal fishing village & stilt huts within 70 m. */
+  private readonly villageLamp: ScopedLampRig;
+  private readonly villageLampPos = new Vector3();
+  private readonly islandMeshes: Mesh[] = [];
   /** Warm point light illuminating the nearest fish-market pier at night. */
   private readonly harborLamp: ScopedLampRig;
   /** Warm point light illuminating the player's own boat deck, cabin and rod at night. */
@@ -363,6 +385,7 @@ export class OceanScene {
       return template;
     });
     this.seabed = createSeabed(this.scene);
+    const fireColor = new Color3(1, 0.56, 0.2);
     const visuals = islands.map((island, index) => {
       const visual = createIsland(this.scene, {
         seed: islandSeed(index),
@@ -371,6 +394,15 @@ export class OceanScene {
       });
       visual.mesh.position.set(island.x, 0, island.z);
       visual.mesh.freezeWorldMatrix();
+      this.islandMeshes.push(visual.mesh);
+      if (visual.windows?.material) {
+        visual.windows.computeWorldMatrix(true);
+        visual.windows.freezeWorldMatrix();
+        this.windowGlows.push({
+          mesh: visual.windows,
+          mat: visual.windows.material as StandardMaterial,
+        });
+      }
       // The lighthouse lamp shines at night.
       if (visual.lamp)
         this.beacons.push(
@@ -380,7 +412,36 @@ export class OceanScene {
             z: island.z + visual.lamp.z,
           }),
         );
+      // Boardwalk pier lanterns, beach campfires, and summit watchtower lanterns glow at night.
+      visual.lamps.forEach((l, li) => {
+        const wx = island.x + l.x;
+        const wz = island.z + l.z;
+        this.islandLamps.push({
+          x: wx,
+          y: l.y,
+          z: wz,
+          kind: l.kind,
+          halo: createLampHalo(
+            this.scene,
+            null,
+            {
+              at: { x: wx, y: l.y, z: wz },
+              haloSize:
+                l.kind === "tower" ? 4.8 : l.kind === "fire" ? 3.1 : 2.3,
+              gain: l.kind === "tower" ? 0.95 : l.kind === "fire" ? 0.95 : 0.85,
+              phase: index * 2.3 + li * 1.7,
+              color: l.kind === "fire" ? fireColor : undefined,
+            },
+            `island-${index}-${l.kind}-${li}`,
+          ),
+        });
+      });
       return visual;
+    });
+    this.villageLamp = createScopedLampRig(this.scene, "village-lamp-cast", {
+      range: 9,
+      intensity: 1.35,
+      meshes: this.islandMeshes,
     });
     // The fishing gear is built now, not at the first throw: building it (meshes, textures, shaders)
     // while the button is held made the first throw of a visit hitch, and `ready()` compiles it.
@@ -949,8 +1010,16 @@ export class OceanScene {
     try {
       const models = await loadIslandModels(this.scene);
       if (this.scene.isDisposed) return;
-      for (const visual of visuals)
-        this.propFade.add(placeIslandProps(visual, models, MARKETS, SHIPYARDS));
+      this.hutGlowMat = models.hutGlow?.material as
+        | StandardMaterial
+        | undefined;
+      const hutMeshes: AbstractMesh[] = [...this.islandMeshes, models.hut];
+      visuals.forEach((visual) => {
+        const placed = placeIslandProps(visual, models, MARKETS, SHIPYARDS);
+        this.propFade.add(placed);
+        for (const glow of placed.hutGlows) this.hutGlowMeshes.push(glow);
+      });
+      this.villageLamp.setTarget(hutMeshes);
     } catch (error) {
       if (!this.scene.isDisposed)
         console.warn(
@@ -1347,6 +1416,54 @@ export class OceanScene {
       }
     }
     this.harborLamp.place(this.harborLampPos, nearestLevel);
+    let nearestVillageDist2 = 70 * 70;
+    let nearestVillageLevel = 0;
+    for (const lamp of this.islandLamps) {
+      const dx = lamp.x - camX;
+      const dz = lamp.z - camZ;
+      const d2 = dx * dx + dz * dz;
+      const maxRange =
+        lamp.kind === "tower" ? 420 : lamp.kind === "fire" ? 230 : 210;
+      const fade =
+        d2 < maxRange * maxRange
+          ? Math.max(0, Math.min(1, (maxRange - Math.sqrt(d2)) / 50))
+          : 0;
+      const level =
+        fade > 0 ? lamp.halo.update(this.clock, fade) : (lamp.halo.hide(), 0);
+      if (level > 0.01) {
+        if (lamp.kind === "fire" && d2 < nearestVillageDist2) {
+          nearestVillageDist2 = d2;
+          nearestVillageLevel = level;
+          this.villageLampPos.set(lamp.x, lamp.y + 0.85, lamp.z);
+        }
+        if (
+          (lamp.kind === "fire" || lamp.kind === "pier") &&
+          d2 < 85 * 85 &&
+          lampCount < LAMP_MAX - 1
+        ) {
+          lampCount = this.addWaterLamp(
+            lampCount,
+            lamp.x,
+            lamp.y,
+            lamp.z,
+            level * (lamp.kind === "fire" ? 1.1 : 0.9),
+          );
+        }
+      }
+    }
+    this.villageLamp.place(this.villageLampPos, nearestVillageLevel);
+    const nightGlow = beaconLevel(SEA.grade.y, SEA.weather.y, SEA.weather.z);
+    const windowsOn = nightGlow > 0.01;
+    const glowScale = 0.55 + 0.45 * nightGlow;
+    for (const w of this.windowGlows) {
+      w.mesh.isVisible = windowsOn;
+      if (windowsOn) this.windowTint.scaleToRef(glowScale, w.mat.emissiveColor);
+    }
+    if (this.hutGlowMat) {
+      if (windowsOn)
+        this.hutWindowTint.scaleToRef(glowScale, this.hutGlowMat.emissiveColor);
+      for (const g of this.hutGlowMeshes) g.isVisible = windowsOn;
+    }
     if (this.cats?.nearestLamp(this.catLampScratch)) {
       lampCount = this.addWaterLamp(
         lampCount,
@@ -1698,6 +1815,8 @@ export class OceanScene {
     for (const market of this.markets) market.dispose();
     for (const market of this.marketLamps)
       for (const post of market.posts) post.halo.dispose();
+    for (const lamp of this.islandLamps) lamp.halo.dispose();
+    this.villageLamp.dispose();
     this.harborLamp.dispose();
     this.boatHalo?.dispose();
     this.boatLamp.dispose();

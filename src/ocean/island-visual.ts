@@ -16,13 +16,14 @@ import {
   addRowboat,
   addShells,
   addTrees,
+  addVillageCluster,
   type PropSummary,
 } from "./island-props.ts";
 import type { KeepOut } from "./island-layout.ts";
 import { hex, meshFrom, mergeParts, paint } from "./mesh-parts.ts";
 import { PAL } from "./art/colors.ts";
 import { SIDES, cylinderMesh, sphereMesh } from "./art/shapes.ts";
-import { useSolid } from "./art/materials.ts";
+import { glowMaterial, useSolid } from "./art/materials.ts";
 import {
   drawnBed,
   islandShape,
@@ -56,6 +57,13 @@ export interface IslandOptions {
   distant?: boolean;
 }
 
+export interface IslandLamp {
+  x: number;
+  y: number;
+  z: number;
+  kind: "pier" | "fire" | "tower";
+}
+
 export interface IslandVisual {
   mesh: Mesh;
   /**
@@ -63,6 +71,8 @@ export interface IslandVisual {
    * replace them (`placeIslandProps` disposes it and clears this). Undefined on a backdrop island.
    */
   fallback?: Mesh;
+  /** Emissive interior window & doorway panes for coastal cottages (child of `mesh`, lit at night). */
+  windows?: Mesh;
   /** Terrain height at island-local (x, z). */
   height(x: number, z: number): number;
   /** Distance from the centre to the waterline in a direction (radians). */
@@ -70,13 +80,15 @@ export interface IslandVisual {
   seed: number;
   radius: number;
   peak: number;
-  /** Island-local places the model props stay off: boardwalk, rowboat, driftwood, lighthouse. */
+  /** Island-local places the model props stay off: boardwalk, rowboat, driftwood, lighthouse, watchtower, sea stacks. */
   keepOut: KeepOut[];
   /** Triangles in the island (both meshes), and what was placed on it. */
   triangles: number;
   props: PropSummary;
   /** Island-local centre of the lighthouse lamp, when the island has a lighthouse (it glows at night). */
   lamp?: { x: number; y: number; z: number };
+  /** Island-local night lamps (boardwalk pier lantern, beach campfire, summit watchtower lantern). */
+  lamps: IslandLamp[];
 }
 
 export function createIsland(
@@ -367,6 +379,7 @@ export function createIsland(
   // The small things: grass, flowers, bushes, trees, shells, driftwood, boulders at the
   // shore, a boardwalk, a hut and a rowboat. One buffer, one mesh.
   const geo = new Geo();
+  const glowGeo = distant ? undefined : new Geo();
   const taken: { x: number; z: number; r: number }[] = [];
   const ctx = { geo, rng, height, coast, radius, peak, taken };
   const swapGeo = distant ? geo : new Geo();
@@ -386,6 +399,7 @@ export function createIsland(
     hut: false,
     boat: false,
   };
+  const lamps: IslandLamp[] = [];
   if (!distant) {
     props.grass = addGrass(ctx, Math.round(520 * f));
     props.flowers = addFlowers(ctx, Math.round(90 * f));
@@ -399,6 +413,7 @@ export function createIsland(
     props.hut = !!addHut(swapCtx);
     const boat = addRowboat(ctx, walk);
     props.boat = !!boat;
+    const village = addVillageCluster(ctx, walk, boat, glowGeo);
     if (walk) {
       // The boardwalk starts at least half the radius out; keep the whole run clear.
       const from = radius * 0.45;
@@ -409,9 +424,11 @@ export function createIsland(
         bz: walk.z,
         r: 1.5,
       });
+      if (walk.lamp) lamps.push({ ...walk.lamp, kind: "pier" });
     }
     if (boat)
       keepOut.push({ ax: boat.x, az: boat.z, bx: boat.x, bz: boat.z, r: 2 });
+    if (village) lamps.push({ ...village.lamp, kind: "fire" });
     for (const { x, z, r } of taken)
       keepOut.push({ ax: x, az: z, bx: x, bz: z, r });
   } else props.bushes = addBushes(ctx, Math.min(12, Math.round(4 * f)));
@@ -533,6 +550,92 @@ export function createIsland(
         rgbOf(PAL.paint.red),
       );
     }
+  } else if (!distant) {
+    // Non-lighthouse play island: a grounded wooden coastal watchtower ("chòi canh biển") on the peak.
+    let bestX = 0;
+    let bestZ = 0;
+    let best = -Infinity;
+    const step = Math.max(0.5, (radius * 1.4) / 240);
+    for (let x = -radius * 0.7; x <= radius * 0.7; x += step)
+      for (let z = -radius * 0.7; z <= radius * 0.7; z += step) {
+        const y = height(x, z);
+        if (y > best) {
+          best = y;
+          bestX = x;
+          bestZ = z;
+        }
+      }
+    let foot = best;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      foot = Math.min(
+        foot,
+        height(bestX + Math.cos(a) * 1.7, bestZ + Math.sin(a) * 1.7),
+      );
+    }
+    const base = foot - 0.25;
+    const deckY = base + 4.4;
+    const woodDeep = rgbOf(PAL.wood.deep);
+    const woodMid = rgbOf(PAL.wood.mid);
+    const woodLight = rgbOf(PAL.wood.light);
+    // Four sturdy corner stilts rising from the rock peak to the lookout deck & roof eaves.
+    for (const [ox, oz] of [
+      [-1.15, -1.15],
+      [1.15, -1.15],
+      [-1.15, 1.15],
+      [1.15, 1.15],
+    ] as const) {
+      geo.box(bestX + ox, base + 3.4, bestZ + oz, 0.14, 3.55, 0.14, woodDeep);
+    }
+    // Elevated timber deck and perimeter railing joined directly to the four corner stilts.
+    geo.box(bestX, deckY, bestZ, 1.45, 0.14, 1.45, woodLight);
+    for (const side of [-1.15, 1.15]) {
+      geo.box(bestX, deckY + 0.72, bestZ + side, 1.22, 0.08, 0.08, woodMid);
+      geo.box(bestX + side, deckY + 0.72, bestZ, 0.08, 0.08, 1.22, woodMid);
+    }
+    // Colour-varied pyramidal lookout roof & pennant flag per island seed.
+    const towerRoofs = [
+      PAL.paint.redDeep,
+      PAL.fit.barrel,
+      PAL.paint.green,
+      PAL.paint.coral,
+      PAL.paint.crate,
+    ] as const;
+    const towerFlags = [
+      PAL.market.coin,
+      PAL.paint.coral,
+      PAL.paint.cream,
+      PAL.paint.beacon,
+      PAL.paint.red,
+    ] as const;
+    const roofTint = towerRoofs[Math.abs(seed) % towerRoofs.length]!;
+    const flagTint = towerFlags[Math.abs(seed) % towerFlags.length]!;
+    geo.cone(
+      bestX,
+      deckY + 2.35,
+      bestZ,
+      2.35,
+      1.65,
+      4,
+      rgbOf(roofTint),
+      Math.PI / 4,
+      0.14,
+    );
+    geo.box(bestX, deckY + 4.85, bestZ, 0.06, 1.1, 0.06, woodDeep);
+    geo.box(
+      bestX + 0.65,
+      deckY + 5.45,
+      bestZ,
+      0.65,
+      0.28,
+      0.04,
+      rgbOf(flagTint),
+    );
+    const lampY = deckY + 1.85;
+    geo.box(bestX, deckY + 2.22, bestZ, 0.04, 0.24, 0.04, woodDeep);
+    geo.box(bestX, lampY, bestZ, 0.24, 0.28, 0.24, rgbOf(PAL.light.lamp));
+    keepOut.push({ ax: bestX, az: bestZ, bx: bestX, bz: bestZ, r: 2.8 });
+    lamps.push({ x: bestX, y: lampY, z: bestZ, kind: "tower" });
   }
 
   // Sculpted coastal headland sea stacks & upper cliff monoliths merged into the island mesh
@@ -663,9 +766,21 @@ export function createIsland(
     }
   }
 
+  let windows: Mesh | undefined;
+  if (glowGeo && glowGeo.triangles > 0) {
+    windows = glowGeo.toMesh(scene, "island-windows");
+    windows.material = glowMaterial(scene, "island-windows-mat", {
+      color: new Color3(1, 0.8, 0.38),
+    });
+    windows.parent = mesh;
+    windows.isVisible = false;
+    windows.isPickable = false;
+  }
+
   return {
     mesh,
     fallback,
+    windows,
     height,
     coast,
     seed,
@@ -676,5 +791,6 @@ export function createIsland(
       (mesh.getTotalIndices() + (fallback?.getTotalIndices() ?? 0)) / 3,
     props,
     lamp,
+    lamps,
   };
 }

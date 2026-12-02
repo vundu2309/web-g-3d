@@ -1,7 +1,11 @@
+import { Color3 } from "@babylonjs/core/Maths/math.color";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { InstancedMesh } from "@babylonjs/core/Meshes/instancedMesh";
 import type { Scene } from "@babylonjs/core/scene";
 import { VertexBuffer } from "@babylonjs/core/Buffers/buffer";
+import { PAL } from "./art/colors.ts";
+import { glowMaterial } from "./art/materials.ts";
+import { Geo, rgbOf } from "./geo.ts";
 import { loadMergedModel } from "./model-loader.ts";
 import { meshFrom } from "./mesh-parts.ts";
 import {
@@ -33,6 +37,8 @@ export interface IslandModels {
   rocks: readonly Mesh[];
   bushes: readonly Mesh[];
   hut: Mesh;
+  /** Shared emissive interior doorway & window panes aligned to `hut.glb`, instanced for night glow. */
+  hutGlow?: Mesh;
 }
 
 const FILES = [
@@ -140,11 +146,26 @@ export async function loadIslandModels(scene: Scene): Promise<IslandModels> {
     mesh.isVisible = false;
     mesh.isPickable = false;
   }
-  const models = {
+  // Shared interior doorway & window glow panes matching tools/blender/props.py `hut()`
+  // (Blender (x, y, z) maps to Babylon (x, z, -y) in right-handed glTF space).
+  const glowGeo = new Geo();
+  const lampCol = rgbOf(PAL.light.lamp);
+  glowGeo.box(0.45, 2.14, -1.248, 0.3, 0.76, 0.008, lampCol, 0);
+  glowGeo.box(-0.75, 2.34, -1.246, 0.24, 0.2, 0.004, lampCol, 0);
+  const hutGlow = glowGeo.toMesh(scene, "hut-interior-glow");
+  hutGlow.material = glowMaterial(scene, "hut-interior-glow-mat", {
+    color: new Color3(1, 0.78, 0.36),
+  });
+  hutGlow.isVisible = false;
+  hutGlow.isPickable = false;
+  hutGlow.addLODLevel(240, null);
+
+  const models: IslandModels = {
     palms: meshes.slice(0, 3),
     rocks: meshes.slice(3, 6),
     bushes: meshes.slice(6, 9),
     hut: meshes[9]!,
+    hutGlow,
   };
   // The islands are big and many: a prop is drawn whole while it is big, as a coarser copy as it
   // gets small and not at all once it is a few pixels or under the fog (prop-lod.ts), fading out
@@ -172,6 +193,8 @@ export interface PlacedProps {
   instances: InstancedMesh[];
   /** For each instance, the distance (m) at which it has faded out and is dropped (prop-lod.ts). */
   ends: number[];
+  /** Interior doorway/window glow instances for placed stilt huts (toggled on at night). */
+  hutGlows: InstancedMesh[];
 }
 
 const placed = new WeakMap<IslandVisual, PlacedProps>();
@@ -282,7 +305,22 @@ export function placeIslandProps(
   layout.bushes.forEach((spot, i) =>
     add(models.bushes[spot.variant]!, spot, `bush-${i}`),
   );
-  layout.huts.forEach((spot, i) => add(models.hut, spot, `hut-${i}`));
+  const hutGlows: InstancedMesh[] = [];
+  const hutBottom = models.hut.getBoundingInfo().boundingBox.minimum.y;
+  layout.huts.forEach((spot, i) => {
+    add(models.hut, spot, `hut-${i}`);
+    if (models.hutGlow) {
+      const glow = models.hutGlow.createInstance(`hut-glow-${i}`);
+      glow.parent = visual.mesh;
+      glow.isPickable = false;
+      glow.isVisible = false;
+      glow.position.set(spot.x, spot.y - hutBottom * spot.scale, spot.z);
+      glow.rotation.y = spot.yaw;
+      glow.scaling.setAll(spot.scale);
+      glow.freezeWorldMatrix();
+      hutGlows.push(glow);
+    }
+  });
   const result: PlacedProps = {
     palms: layout.palms.length,
     rocks: layout.rocks.length,
@@ -291,6 +329,7 @@ export function placeIslandProps(
     huts: layout.huts.length,
     instances,
     ends,
+    hutGlows,
   };
   placed.set(visual, result);
   return result;
